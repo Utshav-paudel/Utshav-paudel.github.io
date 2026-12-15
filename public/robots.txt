@@ -1,2 +1,4 @@
 User-agent: *
-Disallow: /focus/
+Allow: /
+
+Sitemap: https://utshavpaudel.com.np/sitemap-index.xml

@@ -1,0 +1,67 @@
+/*
+ * Accessibility basics that apply to every page built on Layout.astro:
+ * skip link, a focus ring you can see on both themes, room under the sticky
+ * toolbar, and respect for "reduce motion".
+ */
+
+/* Keep in-page targets and keyboard focus clear of the sticky toolbar (80px tall). */
+html {
+  scroll-padding-top: 5.75rem;
+}
+
+/* ---- Skip link: first stop for keyboard users, hidden until focused ---- */
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 100;
+  transform: translateY(-250%);
+  padding: 0.6rem 0.9rem;
+  border-radius: 6px;
+  background: #1c1917;
+  color: #fafaf9;
+  font-family: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.dark .skip-link {
+  background: #f5f5f4;
+  color: #1c1917;
+}
+
+/* ---- Focus ring ----
+ * Blue on parchment is 4.9:1, light blue on ember is 7.3:1. Both clear the
+ * 3:1 that WCAG asks of focus indicators. Only shown for keyboard focus.
+ */
+:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.dark :focus-visible {
+  outline-color: #60a5fa;
+}
+
+/* The skip link moves focus to <main>. That target needs no ring of its own. */
+main:focus,
+main:focus-visible {
+  outline: none;
+}
+
+/* ---- Reduced motion: stop the pulsing dots and the colour fades ---- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

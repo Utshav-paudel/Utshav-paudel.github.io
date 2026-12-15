@@ -1,0 +1,83 @@
+---
+/**
+ * MeroDaktar system diagram: browser app, layered FastAPI backend, two data
+ * stores and three swappable AI engines. Source: the architecture section of
+ * the repo README and app/services/*.py.
+ */
+import { box, boxAccent, title, note, tag, arrow, arrowLabel, caption, figure } from "./diagram.ts";
+
+const layers = ["routes", "services", "repositories", "models"];
+const chip =
+  "font-mono text-[10.5px] px-1.5 py-0.5 rounded border border-ink-200 dark:border-ink-700 text-ink-600 dark:text-ink-300";
+const group =
+  "rounded-lg border border-dashed border-parchment-border dark:border-ember-border p-2.5 sm:p-3";
+---
+
+<figure class={figure}>
+  <div class="mx-auto max-w-xl">
+    <div class={box}>
+      <p class={title}>Browser app</p>
+      <p class={note}>React 18 and TypeScript. One portal for patients, one for doctors.</p>
+    </div>
+
+    <span class={arrow} aria-hidden="true">↓</span>
+    <span class={arrowLabel}>REST calls with a JWT</span>
+
+    <div class={boxAccent}>
+      <p class={title}>FastAPI backend</p>
+      <p class={note}>65 endpoints in 11 route modules, in four layers</p>
+      <ol class="mt-2 flex flex-wrap items-center justify-center gap-1" aria-label="Backend layers, outermost first">
+        {
+          layers.map((l, i) => (
+            <li class="flex items-center gap-1">
+              <span class={chip}>{l}</span>
+              {i < layers.length - 1 && (
+                <span class="font-mono text-[10.5px] text-ink-400 dark:text-ink-500" aria-hidden="true">→</span>
+              )}
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+
+    <span class={arrow} aria-hidden="true">↓</span>
+    <span class={arrowLabel}>the service layer uses</span>
+
+    <div class="space-y-3">
+      <div class={group}>
+        <p class={`${tag} text-center mb-2`}>Data</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class={box}>
+            <p class={title}>PostgreSQL</p>
+            <p class={note}>system of record</p>
+          </div>
+          <div class={box}>
+            <p class={title}>Redis</p>
+            <p class={note}>live conversation turns and their embeddings</p>
+          </div>
+        </div>
+      </div>
+
+      <div class={group}>
+        <p class={`${tag} text-center mb-2`}>AI engine, set by AI_BACKEND</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class={box}>
+            <p class={title}>Gemini</p>
+            <p class={note}>speech to text, chat, embeddings</p>
+          </div>
+          <div class={box}>
+            <p class={title}>MedGemma-Nepali</p>
+            <p class={note}>interview questions, served from a Hugging Face endpoint</p>
+          </div>
+          <div class={box}>
+            <p class={title}>OpenAI</p>
+            <p class={note}>gpt-4o-mini chat, embeddings, and the fallback</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <figcaption class={caption}>
+    One backend, two stores, three engines behind one setting.
+  </figcaption>
+</figure>

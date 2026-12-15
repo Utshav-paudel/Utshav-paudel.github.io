@@ -1,0 +1,51 @@
+---
+import type { Result } from "../data/results.ts";
+import Icon from "./Icon.astro";
+
+interface Props {
+  result: Result;
+  /** Set when the result's case study is published. */
+  caseStudyHref?: string;
+}
+const { result, caseStudyHref } = Astro.props;
+---
+
+{/*
+  One cell of the results panel. The heading comes first in the markup so the
+  card reads properly to a screen reader, and the number is moved above it for
+  the eye with `order`.
+*/}
+<article class="not-prose flex flex-col p-5 font-sans sm:p-6">
+  <h3 class="order-3 mt-5 text-base font-semibold leading-snug text-ink-900 dark:text-ink-100">
+    {result.title}
+  </h3>
+  <p class="order-1 font-mono text-[2rem] font-medium leading-none tracking-[-0.04em] text-ink-900 [word-spacing:-0.2em] dark:text-ink-50">
+    {result.metric}
+  </p>
+  <p class="order-2 mt-2 text-sm leading-snug text-ink-600 dark:text-ink-400">
+    {result.label}
+  </p>
+  <p class="order-4 mt-1.5 max-w-[34rem] font-editorial text-base leading-[1.5] text-ink-700 dark:text-ink-300">
+    {result.body}
+  </p>
+  <div class="order-5 mt-4">
+    <p class="text-[13px] leading-5 text-ink-600 dark:text-ink-400">{result.context}</p>
+    {
+      (caseStudyHref || result.links) && (
+        <div class="-mb-2 mt-1.5 flex flex-col items-start">
+          {caseStudyHref && (
+            <a href={caseStudyHref} class="link-row text-sm">
+              Read the case study
+            </a>
+          )}
+          {result.links?.map((l) => (
+            <a href={l.href} target="_blank" rel="noopener" class="link-row text-sm">
+              {l.label}
+              <Icon name="external" size={13} class="text-ink-500 dark:text-ink-400" />
+            </a>
+          ))}
+        </div>
+      )
+    }
+  </div>
+</article>

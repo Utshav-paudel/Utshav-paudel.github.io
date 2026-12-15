@@ -1,22 +1,133 @@
 ---
+import "../styles/fonts.css";
 import "../styles/global.css";
+import "../styles/a11y.css";
+// Hashed URLs of the two fonts every page shows above the fold (headings and
+// the mono toolbar), so they can be preloaded. Newsreader loads when first used.
+import geistWoff2 from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
+import geistMonoWoff2 from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
 import Toolbar from "../components/Toolbar.astro";
+import SiteFooter from "../components/SiteFooter.astro";
 import { site } from "../data/site.ts";
+import { listPosts } from "../lib/blog.ts";
+import { listStudies } from "../lib/work.ts";
+import { showDrafts } from "../lib/drafts.ts";
 
 interface Props {
+  /** Full <title>. Defaults to the site title. Keep it unique per page. */
   title?: string;
+  /**
+   * Meta description. Aim for 70 to 160 characters, one or two plain sentences.
+   * Longer text is cut at a word boundary for search, and kept whole for link previews.
+   */
   description?: string;
   /** Notebook filename shown in the toolbar (e.g. "home.ipynb"). */
   filename?: string;
+  /** Link preview image: a path under /public or an absolute URL. Defaults to the 1200x630 site card. */
+  image?: string;
+  /** Alt text for a custom preview image. */
+  imageAlt?: string;
+  /** Open Graph type. Defaults to "article" for a single post or case study, else "website". */
+  type?: "website" | "article" | "profile";
+  /** For articles: publish and last-edit dates, used in link previews. */
+  publishedAt?: Date;
+  updatedAt?: Date;
+  /** Keep this page out of search results (error pages, previews). */
+  noindex?: boolean;
 }
 
 const {
   title = site.title,
-  description = site.description,
+  description,
   filename = "notebook.ipynb",
+  image,
+  imageAlt,
+  type,
+  publishedAt,
+  updatedAt,
+  noindex = false,
 } = Astro.props;
 
-const canonical = new URL(Astro.url.pathname, site.url).toString();
+// ---- URLs -----------------------------------------------------------------
+// astro.config.mjs holds the public origin (the www host). Every absolute URL
+// in the head is built from it, so there is one place to change it.
+const origin = Astro.site ?? new URL(site.url);
+const rawPath = Astro.url.pathname;
+const path = rawPath.endsWith("/") || /\.[a-z0-9]+$/i.test(rawPath) ? rawPath : `${rawPath}/`;
+const isErrorPage = /^\/404(\/|\.html)?$/.test(path);
+const homeUrl = new URL("/", origin).href;
+const canonical = new URL(path, origin).href;
+
+// ---- Description ----------------------------------------------------------
+// Pages that do not pass a description get one written for that page, so no
+// two pages share the same text. Each only restates what the page shows.
+const firstBioSentence = site.bio.split(/(?<=\.)\s+/)[0];
+const pageDescriptions: Record<string, string> = {
+  "/": site.description,
+  "/about/": `About ${site.name}. ${firstBioSentence} Experience, skills, public models, and education.`,
+  "/blog/": `Notes from the kernel by ${site.name}. On AI, building things, and the messy bits in between.`,
+  "/work/": "Case studies: the problem, the approach, how it was measured, and what went wrong.",
+};
+
+/** Search results cut a description at about 160 characters. Cut at a word instead. */
+function clamp(text: string, max = 160): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[\s,;:.]+$/, "")}…`;
+}
+
+const fullDescription = (description?.trim() || pageDescriptions[path] || site.description)
+  .replace(/\s+/g, " ")
+  .trim();
+const metaDescription = clamp(fullDescription);
+
+// ---- Link preview ---------------------------------------------------------
+const defaultImage = "/og.png";
+const ogImage = new URL(image ?? defaultImage, origin).href;
+const ogImageAlt = imageAlt ?? `${site.title}. ${origin.hostname.replace(/^www\./, "")}`;
+const isArticle = /^\/(blog|work)\/[^/]+\/$/.test(path);
+const ogType = type ?? (isArticle ? "article" : "website");
+
+// ---- Indexing -------------------------------------------------------------
+// Do not ask search engines to index a section that has nothing in it yet, an
+// error page, or a local preview build that shows drafts.
+const hasPosts = (await listPosts(1)).length > 0;
+const hasStudies = (await listStudies()).length > 0;
+const emptySection = (path === "/blog/" && !hasPosts) || (path === "/work/" && !hasStudies);
+const indexable = !(noindex || isErrorPage || emptySection || showDrafts);
+
+// ---- Structured data ------------------------------------------------------
+// Built only from site.ts: name, role, url and the two profile links.
+const [jobTitle, employer] = site.role.split(/\s+at\s+/);
+const personId = `${homeUrl}#person`;
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${homeUrl}#website`,
+      url: homeUrl,
+      name: site.name,
+      inLanguage: "en",
+      publisher: { "@id": personId },
+    },
+    {
+      "@type": "Person",
+      "@id": personId,
+      name: site.name,
+      url: homeUrl,
+      jobTitle,
+      ...(employer ? { worksFor: { "@type": "Organization", name: employer } } : {}),
+      sameAs: [`https://github.com/${site.github}`, `https://www.linkedin.com/in/${site.linkedin}`],
+    },
+  ],
+};
+// "<" is escaped so no string in the data can close the script tag.
+const structuredDataJson = JSON.stringify(structuredData).replace(/</g, "\\u003c");
+
+// Browser chrome colour: the page background in each theme (tailwind parchment-25 and ember-950).
+const themeColor = { light: "#fdfaf1", dark: "#16140f" };
 ---
 
 <!doctype html>
@@ -25,33 +136,70 @@ const canonical = new URL(Astro.url.pathname, site.url).toString();
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
-    <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
-    <meta property="og:type" content="website" />
-    <meta property="og:image" content={new URL(site.avatarUrl, Astro.site).href} />
-    <meta name="twitter:card" content="summary" />
+    <meta name="description" content={metaDescription} />
+    <meta name="author" content={site.name} />
+    <meta name="robots" content={indexable ? "index, follow, max-image-preview:large" : "noindex, follow"} />
+    {!isErrorPage && <link rel="canonical" href={canonical} />}
+
+    <meta name="theme-color" content={themeColor.light} media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content={themeColor.dark} media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
-      rel="stylesheet"
-    />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={fullDescription} />
+    {!isErrorPage && <meta property="og:url" content={canonical} />}
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content={ogImage} />
+    {!image && (
+      <>
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+      </>
+    )}
+    <meta property="og:image:alt" content={ogImageAlt} />
+    {ogType === "article" && publishedAt && (
+      <meta property="article:published_time" content={publishedAt.toISOString()} />
+    )}
+    {ogType === "article" && updatedAt && (
+      <meta property="article:modified_time" content={updatedAt.toISOString()} />
+    )}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={fullDescription} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
 
-    <script is:inline>
+    {hasPosts && <link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml" />}
+
+    <link rel="preload" as="font" type="font/woff2" href={geistWoff2} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={geistMonoWoff2} crossorigin />
+
+    <script type="application/ld+json" is:inline set:html={structuredDataJson} />
+
+    <script is:inline define:vars={{ themeColor }}>
       // Apply theme as early as possible to avoid flash
       (() => {
+        const root = document.documentElement;
         try {
           const stored = localStorage.getItem("theme");
           const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
           const theme = stored ?? (prefersDark ? "dark" : "light");
-          if (theme === "dark") document.documentElement.classList.add("dark");
+          if (theme === "dark") root.classList.add("dark");
         } catch (_) {}
+        // Keep the browser chrome colour in step with the theme the visitor
+        // picked on the site, which can differ from the system setting.
+        const syncThemeColor = () => {
+          const colour = root.classList.contains("dark") ? themeColor.dark : themeColor.light;
+          document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", colour));
+        };
+        syncThemeColor();
+        new MutationObserver(syncThemeColor).observe(root, { attributes: true, attributeFilter: ["class"] });
       })();
     </script>
 
@@ -65,9 +213,10 @@ const canonical = new URL(Astro.url.pathname, site.url).toString();
     )}
   </head>
   <body class="min-h-screen flex flex-col">
+    <a href="#main" class="skip-link">Skip to content</a>
     <Toolbar filename={filename} />
 
-    <main class="flex-1">
+    <main id="main" tabindex="-1" class="flex-1">
       <div class="mx-auto max-w-5xl px-4 sm:px-6 py-8">
         <article class="bg-parchment-25 dark:bg-ember-950 border border-parchment-border dark:border-ember-border rounded-lg shadow-sm overflow-hidden">
           <slot />
@@ -75,11 +224,6 @@ const canonical = new URL(Astro.url.pathname, site.url).toString();
       </div>
     </main>
 
-    <footer class="border-t border-parchment-border dark:border-ember-border mt-8">
-      <div class="mx-auto max-w-5xl px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-ink-500 dark:text-ink-400">
-        <span>{site.name} · {site.location}</span>
-        <span>built with astro · last kernel restart {new Date().getFullYear()}</span>
-      </div>
-    </footer>
+    <SiteFooter />
   </body>
 </html>

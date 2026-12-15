@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<title>Gym</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f5c34b'/%3E%3Cpath d='M9 12v8M23 12v8M6 14v4M26 14v4M9 16h14' stroke='%231d1603' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/gate.css">
+<script src="assets/gate.js" defer></script>
+</head>
+<body>
+<main id="g-lock-screen" class="g-lock">
+  <form id="g-form" class="g-card" autocomplete="off">
+    <div class="g-logo" aria-hidden="true"></div>
+    <h1>Gym</h1>
+    <p class="g-muted">Private. Everything here is encrypted until you unlock it.</p>
+    <label for="g-pw" class="g-sr">Password</label>
+    <input id="g-pw" type="password" placeholder="Password" autocomplete="current-password" required>
+    <label class="g-check"><input id="g-keep" type="checkbox"> Stay unlocked on this device</label>
+    <button id="g-unlock" type="submit">Unlock</button>
+    <p id="g-msg" class="g-msg" role="status"></p>
+  </form>
+</main>
+
+<div id="g-bar" class="g-bar" hidden>
+  <button id="g-open-settings" type="button">Sync and settings</button>
+  <button id="g-lock-btn" type="button">Lock</button>
+</div>
+<div id="g-app" hidden></div>
+
+<dialog id="g-dlg" class="g-dlg" aria-labelledby="g-dlg-title">
+  <div class="g-dlg-head">
+    <h2 id="g-dlg-title">Sync and settings</h2>
+    <button id="g-close" type="button">Close</button>
+  </div>
+  <p id="g-status" class="g-status" role="status"></p>
+
+  <section id="g-recover" hidden>
+    <h3>Recover an older log</h3>
+    <p class="g-hint">This device holds a log sealed with a previous password. Enter that password once to bring it across.</p>
+    <label for="g-old-pw">Previous password</label>
+    <input id="g-old-pw" type="password" autocomplete="off">
+    <button id="g-recover-btn" type="button">Recover</button>
+  </section>
+
+  <section>
+    <h3>Sync between devices</h3>
+    <p class="g-hint">Your log saves on this device straight away. To see it on your phone and laptop, add a fine-grained GitHub token (Contents: read and write) for one private repository. Only the encrypted log is stored there. The token is encrypted with your password and stays in this browser.</p>
+    <label for="g-tok">Token</label>
+    <input id="g-tok" type="password" autocomplete="off" placeholder="github_pat_…">
+    <label for="g-repo">Private repository (owner/name)</label>
+    <input id="g-repo" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <label for="g-branch">Branch</label>
+    <input id="g-branch" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <div class="g-row">
+      <button id="g-save-sync" type="button">Save and test</button>
+      <button id="g-clear-tok" type="button" class="g-quiet">Remove token</button>
+    </div>
+  </section>
+
+  <section>
+    <h3>Backup</h3>
+    <p class="g-hint">The backup file is encrypted with the same password.</p>
+    <div class="g-row">
+      <button id="g-export" type="button" class="g-quiet">Download backup</button>
+      <button id="g-import-btn" type="button" class="g-quiet">Restore from backup</button>
+      <input id="g-import" type="file" accept="application/json,.json" hidden>
+    </div>
+  </section>
+
+  <section>
+    <h3>This device</h3>
+    <p class="g-hint">Forgetting this device removes the saved log, token and unlock from this browser. Anything synced to GitHub or saved in a backup stays.</p>
+    <div class="g-row"><button id="g-forget" type="button" class="g-quiet">Forget this device</button></div>
+  </section>
+</dialog>
+</body>
+</html>

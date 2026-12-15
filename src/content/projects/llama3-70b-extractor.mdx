@@ -1,0 +1,114 @@
+---
+title: "Llama-3-70B Extractor: structured fields from web pages"
+summary: "A LoRA fine-tune of Llama-3-70B-Instruct for structured extraction from scraped web pages. Validation loss fell from 1.4614 to 0.6518 over 500 steps. Published as an adapter, merged weights and a 4-bit GGUF file."
+role: "Fine-tuning and release"
+period: "April 2024"
+metrics:
+  - { value: "1.4614", label: "validation loss at step 10" }
+  - { value: "0.6518", label: "validation loss at step 500" }
+  - { value: "3", label: "published formats" }
+links:
+  - { label: "Model", href: "https://huggingface.co/Utshav/LLama3-70b-Instruct-finetuned-extractions", kind: "model" }
+  - { label: "LoRA adapter", href: "https://huggingface.co/Utshav/Llama3-70b-Instruct-extractor-adaptor", kind: "model" }
+  - { label: "4-bit GGUF", href: "https://huggingface.co/Utshav/Llama3-70b-4bit-extraction", kind: "model" }
+  - { label: "Dataset", href: "https://huggingface.co/datasets/Utshav/Dental_website_scraping", kind: "dataset" }
+checkedAt: 2026-12-15
+publishedAt: 2026-12-15
+tags: ["fine-tuning", "llm", "information-extraction"]
+draft: false
+---
+
+import ExtractorPipeline from "../../components/projects/ExtractorPipeline.astro";
+import LossChart from "../../components/projects/LossChart.astro";
+import Facts from "../../components/projects/Facts.astro";
+import { llama3ExtractorLoss } from "../../components/projects/llama3-extractor-loss.ts";
+
+{/*
+  Where this text came from (checked 2026-12-15):
+  - The model card, training log and adapter_config.json of Utshav/Llama3-70b-Instruct-extractor-adaptor.
+  - The file listings of Utshav/LLama3-70b-Instruct-finetuned-extractions and Utshav/Llama3-70b-4bit-extraction.
+  - The dataset viewer of Utshav/Dental_website_scraping and the page of Utshav/Dentalweb_extraction.
+  - That the two datasets are the source corpus, and that they come from the Digital-Dandelion dental work,
+    is from text already on this site (src/data/projects.ts, src/pages/about.astro).
+  The loss numbers live in src/components/projects/llama3-extractor-loss.ts, copied from the card.
+*/}
+
+## The problem
+
+Structured extraction: read the text of a scraped web page and return the same named fields every time. In the open dataset behind this model, each page is 9.98k to 15.6k characters of text, and the answer is a few short lists.
+
+## What I built
+
+- A LoRA adapter for `meta-llama/Meta-Llama-3-70B-Instruct`, trained with PEFT and the TRL supervised fine-tuning trainer.
+- A merged copy of the full weights in fp16: 71B parameters on the Hugging Face page, 141 GB in 30 shards.
+- A 4-bit GGUF build (Q4_K_M, one 42.5 GB file) for llama.cpp, Ollama and similar runtimes.
+
+## How it works
+
+<ExtractorPipeline />
+
+The source corpus is two datasets I released on Hugging Face, from the dental-website work at Digital-Dandelion:
+
+`Dental_website_scraping` has 168 rows. Each row holds `body_text`, the text of one clinic web page, and four label columns: `dental_services_gen` (2 to 9 items), `dental_equipments` (2 to 6 items), `doctor_name` (1 item) and `address` (1 to 4 items).
+
+`Dentalweb_extraction` has 95 rows. Hugging Face asks you to log in and accept its conditions before it shows them.
+
+The training settings, as printed on the adapter's model card and in its `adapter_config.json`:
+
+<Facts
+  label="Training settings"
+  rows={[
+    ["Base model", "meta-llama/Meta-Llama-3-70B-Instruct"],
+    ["Method", "LoRA with PEFT, TRL supervised fine-tuning"],
+    ["LoRA settings", "rank 16, alpha 16, dropout 0.05, no bias terms"],
+    ["Layers adapted", "q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj"],
+    ["Learning rate", "2.5e-05, linear schedule, warmup 0.03"],
+    ["Batch size", "1 for training, 8 for evaluation"],
+    ["Optimizer", "Adam, betas (0.9, 0.999), epsilon 1e-08"],
+    ["Length", "500 steps. The log reads epoch 1.5244 at the last step."],
+    ["Seed", "42"],
+    ["Libraries", "PEFT 0.10.1.dev0, Transformers 4.41.0.dev0, PyTorch 2.1.1+cu121, Datasets 2.19.0, Tokenizers 0.19.1"],
+  ]}
+/>
+
+## Results
+
+The model card logs training and validation loss every 10 steps.
+
+<LossChart
+  rows={llama3ExtractorLoss}
+  yMin={0.5}
+  yMax={1.5}
+  yTicks={[0.5, 0.75, 1, 1.25, 1.5]}
+  xMax={500}
+  xTicks={[0, 100, 200, 300, 400, 500]}
+  caption="Loss over 500 training steps, from the model card. Validation loss ends at 0.6518."
+/>
+
+Validation loss by step:
+
+- 1.4614 at step 10
+- 0.8152 at step 100
+- 0.7040 at step 200
+- 0.6667 at step 300
+- 0.6545 at step 400
+- 0.6518 at step 500
+
+From step 330 to step 500 it moves by less than 0.01, from 0.6616 to 0.6518, so the run had flattened by the time it stopped. Training loss ends at 0.5776.
+
+## Limits
+
+- Loss is a training signal, not a task score. The card does not report field-level accuracy on held-out pages, so this page does not claim one.
+- The card names its training set only as `generator`. The prompt format and the size of the training and validation splits are not on the public record.
+- The merged-weights and GGUF repos have no written model card. The training log is on the adapter repo.
+
+## Stack
+
+PEFT (LoRA), TRL, Transformers, PyTorch, Hugging Face Datasets, GGUF.
+
+## Sources
+
+- [Llama3-70b-Instruct-extractor-adaptor](https://huggingface.co/Utshav/Llama3-70b-Instruct-extractor-adaptor): the model card with the hyperparameters and the loss table, and `adapter_config.json`.
+- [LLama3-70b-Instruct-finetuned-extractions](https://huggingface.co/Utshav/LLama3-70b-Instruct-finetuned-extractions): the merged fp16 weights.
+- [Llama3-70b-4bit-extraction](https://huggingface.co/Utshav/Llama3-70b-4bit-extraction): the Q4_K_M GGUF file.
+- The [scraping dataset](https://huggingface.co/datasets/Utshav/Dental_website_scraping) and the [extraction dataset](https://huggingface.co/datasets/Utshav/Dentalweb_extraction) on Hugging Face.

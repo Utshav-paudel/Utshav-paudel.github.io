@@ -2,30 +2,32 @@
 import Icon from "./Icon.astro";
 ---
 
+{/* Hidden until the script below runs: without JavaScript the button could not do anything. */}
 <button
   id="theme-toggle"
   type="button"
-  aria-label="Toggle theme"
-  class="ml-1 inline-flex items-center justify-center w-7 h-7 rounded text-ink-600 dark:text-ink-300 hover:bg-ink-200 dark:hover:bg-ink-800 transition-colors"
+  aria-label="Switch between light and dark theme"
+  class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-md text-ink-600 dark:text-ink-300 hover:bg-parchment-100 dark:hover:bg-ember-800 transition-colors"
 >
   <span class="hidden dark:block">
-    <Icon name="sun" size={15} />
+    <Icon name="sun" size={18} />
   </span>
   <span class="block dark:hidden">
-    <Icon name="moon" size={15} />
+    <Icon name="moon" size={18} />
   </span>
 </button>
 
 <script is:inline>
-  const setTheme = (theme) => {
-    const root = document.documentElement;
-    if (theme === "dark") root.classList.add("dark");
-    else root.classList.remove("dark");
-    try { localStorage.setItem("theme", theme); } catch (_) {}
-  };
+  (() => {
+    const button = document.getElementById("theme-toggle");
+    if (!button) return;
+    button.classList.replace("hidden", "inline-flex");
 
-  document.getElementById("theme-toggle")?.addEventListener("click", () => {
-    const current = document.documentElement.classList.contains("dark") ? "dark" : "light";
-    setTheme(current === "dark" ? "light" : "dark");
-  });
+    button.addEventListener("click", () => {
+      const root = document.documentElement;
+      const next = root.classList.contains("dark") ? "light" : "dark";
+      root.classList.toggle("dark", next === "dark");
+      try { localStorage.setItem("theme", next); } catch (_) {}
+    });
+  })();
 </script>

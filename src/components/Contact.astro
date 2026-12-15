@@ -1,0 +1,82 @@
+---
+/**
+ * Closing contact section: every way to reach Utshav that src/data/site.ts
+ * lists, plus both forms of the CV. Used at the end of the homepage and the
+ * about page.
+ */
+import Icon from "./Icon.astro";
+import Section from "./Section.astro";
+import { site } from "../data/site.ts";
+
+interface Props {
+  /** Cell number for the In [n]: prompt. */
+  count?: number;
+}
+
+const { count } = Astro.props;
+
+const row =
+  "grid gap-x-6 border-t border-white/10 py-1.5 first:border-t-0 dark:border-ember-border sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-center";
+const label = "pt-2 text-[13px] text-ink-400 sm:pt-0 sm:text-sm";
+const value =
+  "inline-flex min-h-[2.75rem] items-center gap-2 break-all text-[17px] font-medium text-ink-50 underline decoration-white/25 decoration-1 underline-offset-4 hover:decoration-white dark:text-ink-100";
+---
+
+<Section title="Contact" count={count} id="contact">
+  <div class="rounded-xl bg-ink-900 px-5 py-5 text-ink-50 dark:bg-ember-900 dark:ring-1 dark:ring-ember-border sm:px-8 sm:py-7">
+    <p class="flex items-start gap-2.5 font-mono text-[13px] leading-5 text-ink-200">
+      <span class="mt-[7px] inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-ink-400" aria-hidden="true"></span>
+      {site.status}
+    </p>
+
+    <dl class="mt-4">
+      <div class={row}>
+        <dt class={label}>Email</dt>
+        <dd>
+          <a href={`mailto:${site.email}`} class={value}>{site.email}</a>
+        </dd>
+      </div>
+      <div class={row}>
+        <dt class={label}>CV</dt>
+        <dd class="flex flex-wrap gap-x-6">
+          <a href="/cv/" class={value}>
+            <Icon name="file-text" size={16} class="shrink-0 text-ink-400" />
+            Read online
+          </a>
+          <a href="/cv.pdf" download="utshav-paudel-cv.pdf" class={value}>
+            <Icon name="download" size={16} class="shrink-0 text-ink-400" />
+            Download PDF
+          </a>
+        </dd>
+      </div>
+      <div class={row}>
+        <dt class={label}>GitHub</dt>
+        <dd>
+          <a href={`https://github.com/${site.github}`} target="_blank" rel="noopener" class={value}>
+            github.com/{site.github}
+          </a>
+        </dd>
+      </div>
+      <div class={row}>
+        <dt class={label}>LinkedIn</dt>
+        <dd>
+          <a href={`https://linkedin.com/in/${site.linkedin}`} target="_blank" rel="noopener" class={value}>
+            linkedin.com/in/{site.linkedin}
+          </a>
+        </dd>
+      </div>
+      <div class={row}>
+        <dt class={label}>Hugging Face</dt>
+        <dd>
+          <a href={`https://huggingface.co/${site.huggingface}`} target="_blank" rel="noopener" class={value}>
+            huggingface.co/{site.huggingface}
+          </a>
+        </dd>
+      </div>
+      <div class={row}>
+        <dt class={label}>Based in</dt>
+        <dd class="flex min-h-[2.75rem] items-center text-[17px] text-ink-100">{site.location} (UTC+5:45)</dd>
+      </div>
+    </dl>
+  </div>
+</Section>

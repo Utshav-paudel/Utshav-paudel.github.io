@@ -1,0 +1,84 @@
+---
+// GitHub Pages serves dist/404.html for any address that does not exist, at
+// that address. So every link and asset on this page must start with "/".
+import Layout from "../layouts/Layout.astro";
+import Cell from "../components/Cell.astro";
+import Icon from "../components/Icon.astro";
+import { site } from "../data/site.ts";
+import { listPosts } from "../lib/blog.ts";
+import { listStudies } from "../lib/work.ts";
+
+// Same rule as the toolbar: only offer a section once it has something in it.
+const hasPosts = (await listPosts(1)).length > 0;
+const hasStudies = (await listStudies()).length > 0;
+
+const links = [
+  { href: "/", label: "home", note: "results, projects and experience" },
+  ...(hasStudies ? [{ href: "/work/", label: "work", note: "case studies" }] : []),
+  ...(hasPosts ? [{ href: "/blog/", label: "blog", note: "posts" }] : []),
+  { href: "/about/", label: "about", note: "experience, skills and education" },
+  { href: "/cv/", label: "cv", note: "one page, with a PDF download" },
+];
+---
+
+<Layout
+  filename="404.ipynb"
+  title={`Page not found · ${site.name}`}
+  description={`Page not found. The address may be mistyped, or the page may have moved. Start again from the home page of ${site.name}.`}
+  noindex
+>
+  <div class="px-4 sm:px-10 py-8 sm:py-10 border-b border-parchment-border dark:border-ember-border">
+    <p class="font-mono text-xs text-ink-600 dark:text-ink-400">error 404</p>
+    <h1 class="mt-2 text-3xl font-semibold tracking-tight text-ink-900 dark:text-ink-100">Page not found</h1>
+    <p class="mt-3 text-[16px] sm:text-lg text-ink-700 dark:text-ink-300 leading-relaxed max-w-xl">
+      Nothing lives at this address. The link may be out of date, or the address may be mistyped.
+    </p>
+    <div class="mt-6">
+      <a
+        href="/"
+        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-ink-900 dark:bg-ink-100 text-ink-50 dark:text-ink-900 text-sm font-medium hover:opacity-90 transition-opacity"
+      >
+        <Icon name="arrow-right" size={15} class="rotate-180" />
+        Back to home
+      </a>
+    </div>
+  </div>
+
+  <Cell kind="code" count={1}>
+    <span>notebook.<span class="text-blue-600 dark:text-blue-400">open</span>(<span id="missing-path" class="text-emerald-700 dark:text-emerald-400 break-all">"this-page"</span>)</span>
+  </Cell>
+
+  <Cell kind="output" count={1} attached>
+    <p class="font-mono text-sm text-ink-800 dark:text-ink-200">
+      <span class="text-rose-700 dark:text-rose-400">FileNotFoundError</span>: no notebook at this path
+    </p>
+    <p class="mt-4 font-mono text-[11px] uppercase tracking-wider text-ink-600 dark:text-ink-400">
+      Pages that do exist
+    </p>
+    <ul class="not-prose mt-2 space-y-1.5 font-mono text-sm">
+      {
+        links.map((l) => (
+          <li class="flex flex-wrap items-baseline gap-x-3">
+            <a href={l.href} class="text-blue-700 dark:text-blue-400 underline decoration-dotted underline-offset-4 hover:decoration-solid">
+              {l.label}
+            </a>
+            <span class="text-ink-600 dark:text-ink-400"># {l.note}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </Cell>
+
+  <script is:inline>
+    // Show the address that was asked for. textContent keeps it inert text.
+    (() => {
+      const el = document.getElementById("missing-path");
+      if (!el) return;
+      let path = location.pathname;
+      try {
+        path = decodeURI(path);
+      } catch (_) {}
+      el.textContent = JSON.stringify(path.slice(0, 80));
+    })();
+  </script>
+</Layout>

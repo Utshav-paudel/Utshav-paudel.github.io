@@ -1,0 +1,137 @@
+---
+title: "MeroDaktar: symptom interviews in Nepali, by voice or text"
+summary: "A telemedicine platform for Nepali patients: symptom interviews by voice or text, a health record, and doctor booking. Built by a team of three. I led the project and the architecture."
+role: "Project lead and architecture, team of three"
+period: "Oct 2025 to Jun 2026"
+metrics:
+  - { value: "65", label: "REST endpoints" }
+  - { value: "3", label: "AI engines behind one setting" }
+  - { value: "2", label: "languages: Nepali and English" }
+links:
+  - { label: "GitHub", href: "https://github.com/Utshav-paudel/Merodaktar", kind: "github" }
+  - { label: "Model", href: "https://huggingface.co/Utshav/medgemma-nepali-fp16", kind: "model" }
+  - { label: "LoRA adapter", href: "https://huggingface.co/Utshav/medgemma-nepali-health", kind: "model" }
+  - { label: "Walkthrough", href: "https://github.com/Utshav-paudel/Merodaktar/blob/release/docs/demo.gif", kind: "demo" }
+checkedAt: 2026-12-15
+publishedAt: 2026-12-15
+tags: ["healthcare", "fine-tuning", "voice", "fastapi"]
+draft: false
+---
+
+import MeroDaktarArch from "../../components/projects/MeroDaktarArch.astro";
+import InterviewLoop from "../../components/projects/InterviewLoop.astro";
+import ModelLineage from "../../components/projects/ModelLineage.astro";
+import Facts from "../../components/projects/Facts.astro";
+import Shot from "../../components/projects/Shot.astro";
+import consultation from "./_assets/merodaktar-consultation.png";
+
+{/*
+  Where this text came from (checked 2026-12-15):
+  - README.md on the default branch (`release`) of github.com/Utshav-paudel/Merodaktar, commit d6f3fda.
+  - The code on that commit: app/services/*.py, app/api/v1/*.py, app/config/settings.py, frontend/src.
+  - The Hugging Face repos Utshav/medgemma-nepali-health, -health-4bit and -fp16.
+  Test counts, coverage and line counts are left out on purpose: they are about to change.
+  If the repo changes, re-check the numbers in "How it works" and "Where it stands" and update `checkedAt`.
+*/}
+
+## The problem
+
+MeroDaktar means "my doctor". The aim is primary-care triage for anyone with a phone. A patient describes how they feel, by speaking or by typing, in Nepali or English. An AI assistant runs a structured interview and writes a preliminary report into the health record, and the patient can book a real doctor who sees that record.
+
+## What we built
+
+A full web application with a patient side and a doctor side:
+
+- **AI consultation.** Symptom triage by voice or text, with urgency flags and conversation history.
+- **Health record.** Vitals, allergies, medications and a timeline of encounters for each patient.
+- **Appointments.** Patients browse doctors and book a time slot. Doctors set their availability and confirm, complete or cancel visits.
+- **Doctor portal.** A separate sign-in where doctors read patient records and write encounter notes.
+
+Three of us built it. I led the project and designed the architecture. My part was the core platform, the layered backend, the health record, appointments, the doctor portal, the MedGemma integration, the test suite and the UI redesign. Sumit Thokar built the voice pipeline: speech transcription with Gemini and recording inside the chat. Shishir Bhattarai built chat memory and the medical-chat API, and worked on appointment management and the dashboard.
+
+<Shot
+  src={consultation}
+  alt="MeroDaktar chat screen. The patient writes in Nepali that their throat hurts a little, their body aches, and tiredness is keeping them from work. The assistant replies in Nepali with advice on rest, fluids and watching their asthma, says a four-day fever needs a health worker, and ends by saying this is general information and not a diagnosis."
+  caption="A consultation in Nepali, cropped from the screenshots in the repo. The reply ends by saying it is general information, not a diagnosis."
+/>
+
+## How it works
+
+<MeroDaktarArch />
+
+The browser app is React 18 with TypeScript. It calls a FastAPI backend over REST, with JWT auth. The backend has four layers (routes, services, repositories and SQLAlchemy models) and 65 endpoints in 11 route modules. PostgreSQL is the system of record. Redis holds the live conversation: each turn is stored with its embedding and expires after 24 hours.
+
+The AI engine is one setting. `AI_BACKEND` picks Gemini, OpenAI or MedGemma. The provider module creates each client only when its key is present, so a Gemini-only setup still starts.
+
+### One voice turn, end to end
+
+1. The browser records the patient and sends the audio to the transcription endpoint.
+2. Gemini transcribes it. The prompt says the audio may mix English and Nepali, and asks for Nepali speech in Nepali script.
+3. The transcript comes back to the message box and is sent to the chat endpoint. Before calling the model, the service pulls two things: the patient's record (age, gender, latest vitals, chronic conditions, medications, allergies and the two most recent encounters), and the three earlier turns of this conversation closest in meaning to the new message, ranked by cosine similarity over the stored embeddings.
+4. The model answers in the language the patient used, because the prompt requires it. Both sides of the turn are saved with their embeddings, and the browser can read the reply aloud.
+
+Step 3 is why the assistant does not ask for things the record already says.
+
+### The structured symptom interview
+
+Next to open chat, a patient can start a symptom assessment. It asks one short question at a time and ends with a written report.
+
+<InterviewLoop />
+
+The numbers in the diagram are the constants in the code. The question writer is the MedGemma fine-tune described below. The report has five sections: chief complaint, history of present illness, symptoms summary, severity assessment and recommended next steps.
+
+### The Nepali MedGemma fine-tune
+
+The interview questions come from a model I fine-tuned and published: MedGemma 4B, Google's medical model in the Gemma 3 family, adapted for Nepali.
+
+<ModelLineage />
+
+<Facts
+  label="MedGemma-Nepali fine-tune settings"
+  rows={[
+    ["Base model", "google/medgemma-4b-it, loaded as unsloth/medgemma-4b-it-unsloth-bnb-4bit"],
+    ["Method", "LoRA, trained with Unsloth and TRL"],
+    ["LoRA settings", "rank 16, alpha 16, dropout 0, no bias terms"],
+    ["Layers adapted", "q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj"],
+  ]}
+/>
+
+MedGemma 4B accepts images as well as text. MeroDaktar sends it text only.
+
+The model cards do not yet describe the training data or report an evaluation, so I make no accuracy claim for the model on this page.
+
+## Where it stands
+
+<Facts
+  label="MeroDaktar by the numbers"
+  rows={[
+    ["REST endpoints", "65: 27 POST, 24 GET, 8 PUT, 5 DELETE, 1 PATCH"],
+    ["Route modules", "11: auth, users, doctors, appointments, chat, health record, dashboard, admin, reports, schedules, speech"],
+    ["Data models", "8: user, doctor, appointment, schedule, encounter, consultation, health record, report"],
+    ["AI engines", "3: MedGemma, Gemini, OpenAI"],
+    ["Team", "3 engineers"],
+  ]}
+/>
+
+The README has screenshots and a recorded walkthrough of the running app: sign-in, the patient dashboard, a multi-turn consultation in Nepali, appointments, health records and the doctor portal.
+
+## Limits
+
+- The repo is released for educational and portfolio purposes. The README links a recorded walkthrough, not a hosted demo, and the app runs locally with Docker Compose.
+- The assistant gives health information, not a diagnosis. The system prompt tells the model to say so, and the chat screen carries the line "This is not a replacement for professional medical advice."
+- There is no published evaluation of the fine-tuned model yet, as noted above.
+
+## Stack
+
+- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, React Router.
+- **Backend:** FastAPI, SQLAlchemy, Pydantic v2, JWT auth.
+- **Data:** PostgreSQL, Redis.
+- **AI:** MedGemma 4B (fine-tuned with Unsloth and TRL), Gemini, OpenAI `gpt-4o-mini` and `text-embedding-3-small`.
+- **Tooling:** Docker Compose, pytest.
+
+## Sources
+
+- [The MeroDaktar repository](https://github.com/Utshav-paudel/Merodaktar): the README and code on the `release` branch, commit `d6f3fda`.
+- [medgemma-nepali-health](https://huggingface.co/Utshav/medgemma-nepali-health): the LoRA adapter, its base model and its settings.
+- [medgemma-nepali-health-4bit](https://huggingface.co/Utshav/medgemma-nepali-health-4bit): the 4-bit build.
+- [medgemma-nepali-fp16](https://huggingface.co/Utshav/medgemma-nepali-fp16): the fp16 build the app points at.

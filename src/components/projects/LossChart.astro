@@ -1,0 +1,315 @@
+---
+/**
+ * Training and validation loss over training steps.
+ *
+ * The chart is drawn at build time, so it shows with JavaScript off. The lines
+ * are an SVG that stretches with the page; the labels are HTML, so they stay a
+ * readable size on a phone. The script at the bottom only adds the hover and
+ * keyboard readout. Every value is also in the table under the chart.
+ *
+ * Validation loss is the series the page is about, so it gets the colour.
+ * Training loss is context and stays grey.
+ */
+import { caption as captionClass, figure } from "./diagram.ts";
+import type { LossRow } from "./llama3-extractor-loss.ts";
+
+interface Props {
+  rows: LossRow[];
+  /** Y axis range and tick values. Pick a range that holds every value. */
+  yMin: number;
+  yMax: number;
+  yTicks: number[];
+  /** X axis runs from 0 to xMax. */
+  xMax: number;
+  xTicks: number[];
+  caption?: string;
+}
+const { rows, yMin, yMax, yTicks, xMax, xTicks, caption } = Astro.props;
+
+const x = (step: number) => (step / xMax) * 100;
+const y = (v: number) => (1 - (v - yMin) / (yMax - yMin)) * 100;
+const line = (key: "train" | "val") =>
+  rows.map((r, i) => `${i ? "L" : "M"}${x(r.step).toFixed(2)} ${y(r[key]).toFixed(2)}`).join(" ");
+const f4 = (v: number) => v.toFixed(4);
+
+const first = rows[0];
+const last = rows[rows.length - 1];
+const summary =
+  `Line chart of training and validation loss over ${last.step} training steps. ` +
+  `Validation loss falls from ${f4(first.val)} at step ${first.step} to ${f4(last.val)} at step ${last.step}. ` +
+  `Training loss falls from ${f4(first.train)} to ${f4(last.train)}.`;
+
+const axisText = "font-mono text-[10px] tabular-nums whitespace-nowrap text-ink-500 dark:text-ink-400";
+const valStroke = "stroke-[#257de0] dark:stroke-[#338ced]";
+const valFill = "bg-[#257de0] dark:bg-[#338ced]";
+const ring = "ring-2 ring-parchment-50 dark:ring-ember-900";
+---
+
+<figure
+  class={figure}
+  data-loss-chart
+  data-x-max={xMax}
+  data-y-min={yMin}
+  data-y-max={yMax}
+  data-rows={JSON.stringify(rows.map((r) => [r.step, r.train, r.val]))}
+>
+  <div class="rounded-lg border border-parchment-border dark:border-ember-border bg-parchment-50 dark:bg-ember-900 p-3 sm:p-4">
+    <ul class="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-700 dark:text-ink-300">
+      <li class="flex items-center gap-1.5">
+        <span class={`inline-block w-4 h-0.5 rounded-full ${valFill}`} aria-hidden="true"></span>
+        Validation loss
+      </li>
+      <li class="flex items-center gap-1.5">
+        <span class="inline-block w-4 h-px bg-ink-400 dark:bg-ink-500" aria-hidden="true"></span>
+        Training loss
+      </li>
+    </ul>
+
+    <div class="mt-4 grid grid-cols-[2rem_minmax(0,1fr)] pr-3">
+      <div class="relative h-44 sm:h-56" aria-hidden="true">
+        {
+          yTicks.map((t) => (
+            <span class={`absolute right-1.5 -translate-y-1/2 ${axisText}`} style={`top:${y(t)}%`}>
+              {t.toFixed(2)}
+            </span>
+          ))
+        }
+      </div>
+
+      <div class="relative h-44 sm:h-56 rounded-sm outline-offset-4" data-plot>
+        <svg
+          class="absolute inset-0 w-full h-full overflow-visible"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={summary}
+        >
+          {
+            yTicks.map((t) => (
+              <line
+                x1="0"
+                x2="100"
+                y1={y(t)}
+                y2={y(t)}
+                class={
+                  t === yMin
+                    ? "stroke-ink-300 dark:stroke-ink-700"
+                    : "stroke-parchment-border dark:stroke-ember-border"
+                }
+                stroke-width="1"
+                vector-effect="non-scaling-stroke"
+              />
+            ))
+          }
+          <path
+            d={line("train")}
+            class="fill-none stroke-ink-400 dark:stroke-ink-500"
+            stroke-width="1.5"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+            vector-effect="non-scaling-stroke"
+          />
+          <path
+            d={line("val")}
+            class={`fill-none ${valStroke}`}
+            stroke-width="2"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+            vector-effect="non-scaling-stroke"
+          />
+        </svg>
+
+        {/* Direct labels: the two ends of the series the page is about. */}
+        <span
+          class="absolute font-mono text-[11px] leading-none font-medium whitespace-nowrap text-ink-900 dark:text-ink-100 pointer-events-none"
+          style={`left:calc(${x(first.step)}% + 8px); top:calc(${y(first.val)}% - 0.45rem)`}
+          aria-hidden="true"
+        >
+          {f4(first.val)}
+        </span>
+        <span
+          class={`absolute w-2 h-2 rounded-full -translate-x-1/2 -translate-y-1/2 pointer-events-none ${valFill} ${ring}`}
+          style={`left:${x(last.step)}%; top:${y(last.val)}%`}
+          aria-hidden="true"
+        ></span>
+        <span
+          class="absolute right-0 font-mono text-[11px] leading-none font-medium whitespace-nowrap text-ink-900 dark:text-ink-100 pointer-events-none"
+          style={`top:calc(${y(last.val)}% - 1.35rem)`}
+          aria-hidden="true"
+        >
+          {f4(last.val)}
+        </span>
+
+        {/* Hover and keyboard readout. Hidden until the script below turns it on. */}
+        <span
+          class="hidden absolute top-0 bottom-0 w-px -translate-x-1/2 bg-ink-400 dark:bg-ink-500 pointer-events-none"
+          data-hair
+          aria-hidden="true"
+        >
+          <span
+            class={`absolute left-1/2 w-2 h-2 rounded-full -translate-x-1/2 -translate-y-1/2 bg-ink-400 dark:bg-ink-500 ${ring}`}
+            data-dot-train
+          ></span>
+          <span
+            class={`absolute left-1/2 w-2 h-2 rounded-full -translate-x-1/2 -translate-y-1/2 ${valFill} ${ring}`}
+            data-dot-val
+          ></span>
+        </span>
+        <div
+          class="hidden absolute z-10 rounded-md border border-parchment-border dark:border-ember-border bg-parchment-25 dark:bg-ember-950 px-2 py-1.5 shadow-sm font-mono text-[11px] leading-tight text-ink-600 dark:text-ink-400 whitespace-nowrap pointer-events-none"
+          data-tip
+          role="status"
+        >
+          <p>step <span data-tip-step></span></p>
+          <p class="mt-1 flex items-center gap-1.5">
+            <span class={`inline-block w-2.5 h-0.5 rounded-full ${valFill}`} aria-hidden="true"></span>
+            <span class="font-medium text-ink-900 dark:text-ink-100" data-tip-val></span>
+            <span>validation</span>
+          </p>
+          <p class="mt-0.5 flex items-center gap-1.5">
+            <span class="inline-block w-2.5 h-px bg-ink-400 dark:bg-ink-500" aria-hidden="true"></span>
+            <span class="font-medium text-ink-900 dark:text-ink-100" data-tip-train></span>
+            <span>training</span>
+          </p>
+        </div>
+      </div>
+
+      <div></div>
+      <div class="relative h-4 mt-1.5" aria-hidden="true">
+        {
+          xTicks.map((t) => (
+            <span class={`absolute -translate-x-1/2 ${axisText}`} style={`left:${x(t)}%`}>
+              {t}
+            </span>
+          ))
+        }
+      </div>
+    </div>
+    <p class={`mt-1 pl-8 pr-3 text-center ${axisText}`}>training step</p>
+  </div>
+
+  {caption && <figcaption class={captionClass}>{caption}</figcaption>}
+
+  <details class="mt-3 font-sans text-[13px] text-ink-700 dark:text-ink-300">
+    <summary class="cursor-pointer font-mono text-[11px] text-blue-700 dark:text-blue-400 hover:underline decoration-dotted">
+      Show all {rows.length} logged points as a table
+    </summary>
+    <div class="mt-2 max-h-72 overflow-auto rounded-lg border border-parchment-border dark:border-ember-border" tabindex="0" role="region" aria-label="Loss values by training step">
+      <table class="w-full border-collapse font-mono text-[11px] tabular-nums">
+        <caption class="sr-only">Training and validation loss at each logged step</caption>
+        <thead class="sticky top-0 bg-parchment-50 dark:bg-ember-900 text-ink-500 dark:text-ink-400">
+          <tr>
+            <th scope="col" class="px-1 sm:px-2.5 py-1.5 text-right font-normal">Step</th>
+            <th scope="col" class="px-1 sm:px-2.5 py-1.5 text-right font-normal">Epoch</th>
+            <th scope="col" class="px-1 sm:px-2.5 py-1.5 text-right font-normal" aria-label="Training loss">Train</th>
+            <th scope="col" class="px-1 sm:px-2.5 py-1.5 text-right font-normal" aria-label="Validation loss">Val</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            rows.map((r) => (
+              <tr class="border-t border-parchment-border/60 dark:border-ember-border/60">
+                <td class="px-1 sm:px-2.5 py-1 text-right">{r.step}</td>
+                <td class="px-1 sm:px-2.5 py-1 text-right">{f4(r.epoch)}</td>
+                <td class="px-1 sm:px-2.5 py-1 text-right">{f4(r.train)}</td>
+                <td class="px-1 sm:px-2.5 py-1 text-right text-ink-900 dark:text-ink-100">{f4(r.val)}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
+</figure>
+
+<script>
+  // Adds a crosshair and a readout to each loss chart. Pointer, touch and
+  // arrow keys all drive the same readout. Without this script the chart and
+  // its table still show everything.
+  for (const fig of document.querySelectorAll<HTMLElement>("[data-loss-chart]")) {
+    const plot = fig.querySelector<HTMLElement>("[data-plot]");
+    const hair = fig.querySelector<HTMLElement>("[data-hair]");
+    const tip = fig.querySelector<HTMLElement>("[data-tip]");
+    const dotVal = fig.querySelector<HTMLElement>("[data-dot-val]");
+    const dotTrain = fig.querySelector<HTMLElement>("[data-dot-train]");
+    const tStep = fig.querySelector<HTMLElement>("[data-tip-step]");
+    const tVal = fig.querySelector<HTMLElement>("[data-tip-val]");
+    const tTrain = fig.querySelector<HTMLElement>("[data-tip-train]");
+    let rows: number[][] = [];
+    try {
+      rows = JSON.parse(fig.dataset.rows ?? "[]");
+    } catch {
+      rows = [];
+    }
+    if (!plot || !hair || !tip || !dotVal || !dotTrain || !tStep || !tVal || !tTrain || !rows.length) continue;
+
+    const xMax = Number(fig.dataset.xMax);
+    const yMin = Number(fig.dataset.yMin);
+    const yMax = Number(fig.dataset.yMax);
+    const yPct = (v: number) => (1 - (v - yMin) / (yMax - yMin)) * 100;
+    let current = rows.length - 1;
+
+    const show = (i: number) => {
+      current = Math.max(0, Math.min(rows.length - 1, i));
+      const [step, train, val] = rows[current];
+      const frac = step / xMax;
+      hair.style.left = `${frac * 100}%`;
+      dotVal.style.top = `${yPct(val)}%`;
+      dotTrain.style.top = `${yPct(train)}%`;
+      tStep.textContent = String(step);
+      tVal.textContent = val.toFixed(4);
+      tTrain.textContent = train.toFixed(4);
+      hair.classList.remove("hidden");
+      tip.classList.remove("hidden");
+      // The lines run from top left to bottom right, so the readout sits at the
+      // top, on whichever side of the crosshair has more room.
+      const w = plot.clientWidth;
+      const tw = tip.offsetWidth;
+      const left = frac < 0.5 ? frac * w + 10 : frac * w - 10 - tw;
+      tip.style.left = `${Math.max(0, Math.min(w - tw, left))}px`;
+      tip.style.top = "0px";
+    };
+    const hide = () => {
+      hair.classList.add("hidden");
+      tip.classList.add("hidden");
+    };
+    const nearest = (clientX: number) => {
+      const box = plot.getBoundingClientRect();
+      const step = ((clientX - box.left) / box.width) * xMax;
+      let best = 0;
+      for (let i = 1; i < rows.length; i++) {
+        if (Math.abs(rows[i][0] - step) < Math.abs(rows[best][0] - step)) best = i;
+      }
+      return best;
+    };
+
+    plot.tabIndex = 0;
+    plot.setAttribute("role", "group");
+    plot.setAttribute(
+      "aria-label",
+      "Loss chart readout. Left and right arrow keys step through the logged points.",
+    );
+    plot.style.touchAction = "pan-y";
+    plot.addEventListener("pointermove", (e) => show(nearest(e.clientX)));
+    plot.addEventListener("pointerdown", (e) => show(nearest(e.clientX)));
+    plot.addEventListener("pointerleave", () => {
+      if (document.activeElement !== plot) hide();
+    });
+    plot.addEventListener("focus", () => show(current));
+    plot.addEventListener("blur", hide);
+    plot.addEventListener("keydown", (e) => {
+      const move: Record<string, number> = {
+        ArrowLeft: current - 1,
+        ArrowRight: current + 1,
+        Home: 0,
+        End: rows.length - 1,
+      };
+      if (e.key in move) {
+        e.preventDefault();
+        show(move[e.key]);
+      } else if (e.key === "Escape") {
+        hide();
+      }
+    });
+  }
+</script>

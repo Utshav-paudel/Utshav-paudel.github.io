@@ -1,0 +1,38 @@
+---
+/**
+ * A screenshot with a caption. The image is resized at build time and served
+ * in a few widths, so a phone does not download the desktop file. The caption
+ * links to the full-size file, because small text in a screenshot is hard to
+ * read on a phone.
+ */
+import { Image, getImage } from "astro:assets";
+import { caption as captionClass } from "./diagram.ts";
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  caption?: string;
+}
+const { src, alt, caption } = Astro.props;
+const full = await getImage({ src, width: src.width, format: "webp" });
+---
+
+<figure class="not-prose font-sans my-8">
+  <div class="mx-auto max-w-2xl overflow-hidden rounded-lg border border-parchment-border dark:border-ember-border bg-white">
+    <Image
+      src={src}
+      alt={alt}
+      widths={[480, 800, src.width]}
+      sizes="(min-width: 768px) 672px, 100vw"
+      loading="lazy"
+      decoding="async"
+      class="block w-full h-auto"
+    />
+  </div>
+  <figcaption class={captionClass}>
+    {caption}
+    <a href={full.src} class="whitespace-nowrap text-blue-700 dark:text-blue-400 hover:underline decoration-dotted">
+      Open it full size.
+    </a>
+  </figcaption>
+</figure>

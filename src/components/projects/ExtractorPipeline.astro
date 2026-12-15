@@ -1,0 +1,60 @@
+---
+/**
+ * The Llama-3-70B extractor: what goes in, what was trained, what comes out,
+ * and the three formats it was published in.
+ * Source: the adapter's model card and adapter_config.json, the file listings
+ * of the three model repos, and the Dental_website_scraping dataset viewer.
+ */
+import { box, boxAccent, title, note, tag, arrow, arrowLabel, id, caption, figure } from "./diagram.ts";
+
+const fields = ["dental_services_gen", "dental_equipments", "doctor_name", "address"];
+const chip =
+  "font-mono text-[10.5px] px-1.5 py-0.5 rounded border border-ink-200 dark:border-ink-700 text-ink-600 dark:text-ink-300 [overflow-wrap:anywhere]";
+---
+
+<figure class={figure}>
+  <div class="mx-auto max-w-xl">
+    <div class={box}>
+      <p class={title}>Text of one scraped web page</p>
+      <p class={note}>9.98k to 15.6k characters per row in the open dataset</p>
+      <p class={id}>body_text</p>
+    </div>
+    <span class={arrow} aria-hidden="true">↓</span>
+    <div class={boxAccent}>
+      <p class={title}>Llama-3-70B-Instruct with a LoRA adapter</p>
+      <p class={note}>Base weights frozen. Rank 16 adapter on the attention and MLP projection layers.</p>
+    </div>
+    <span class={arrow} aria-hidden="true">↓</span>
+    <div class={box}>
+      <p class={title}>A fixed set of fields</p>
+      <p class={note}>the label columns of the open dataset, each a list of strings</p>
+      <ul class="mt-2 flex flex-wrap justify-center gap-1" aria-label="Output fields">
+        {fields.map((f) => <li class={chip}>{f}</li>)}
+      </ul>
+    </div>
+
+    <span class={arrow} aria-hidden="true">↓</span>
+    <span class={arrowLabel}>published in three formats</span>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      <div class={box}>
+        <p class={tag}>LoRA adapter</p>
+        <p class={`${title} mt-1`}>414 MB</p>
+        <p class={note}>load on top of the base model</p>
+      </div>
+      <div class={box}>
+        <p class={tag}>Merged weights</p>
+        <p class={`${title} mt-1`}>141 GB</p>
+        <p class={note}>fp16 safetensors in 30 shards</p>
+      </div>
+      <div class={box}>
+        <p class={tag}>4-bit GGUF</p>
+        <p class={`${title} mt-1`}>42.5 GB</p>
+        <p class={note}>Q4_K_M, one file</p>
+      </div>
+    </div>
+  </div>
+  <figcaption class={caption}>
+    Page text in, named fields out, in whichever format fits the hardware.
+  </figcaption>
+</figure>

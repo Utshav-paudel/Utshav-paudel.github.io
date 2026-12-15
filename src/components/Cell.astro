@@ -20,17 +20,21 @@ const counterText =
         ? `Out[${count}]:`
         : "";
 
+// On a phone the counter column would take a fifth of the screen, so the
+// counter sits above the cell instead, and an empty one takes no room at all.
+// From the sm breakpoint it is the usual notebook margin on the left.
 const containerClass = [
-  "cell group relative flex gap-3 sm:gap-5 px-4 sm:px-6 py-4",
+  "cell group relative flex flex-col gap-1.5 sm:flex-row sm:gap-5 px-4 sm:px-6 py-4",
   attached ? "" : "border-t border-parchment-border/60 dark:border-ember-border/60",
 ].join(" ");
 
 const counterClass = [
-  "cell-counter pt-1 w-12 sm:w-16 shrink-0 text-right tabular-nums",
+  "cell-counter sm:pt-1 sm:w-16 shrink-0 sm:text-right tabular-nums",
+  counterText ? "" : "hidden sm:block",
   kind === "code"
-    ? "text-blue-600 dark:text-blue-400"
+    ? "text-blue-700 dark:text-blue-400"
     : kind === "output"
-      ? "text-rose-600 dark:text-rose-400"
+      ? "text-rose-700 dark:text-rose-400"
       : "text-transparent",
 ].join(" ");
 
@@ -46,7 +50,7 @@ const bodyClass =
 ---
 
 <div class={containerClass} data-cell-kind={kind}>
-  <div class={counterClass} aria-hidden={!counterText}>
+  <div class={counterClass} aria-hidden="true">
     {counterText}
   </div>
   <div class={bodyClass}>

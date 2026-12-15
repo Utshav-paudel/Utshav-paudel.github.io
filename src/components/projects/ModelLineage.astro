@@ -1,0 +1,57 @@
+---
+/**
+ * Where the MedGemma-Nepali builds come from and how MeroDaktar reaches them.
+ * Source: the Hugging Face repos under huggingface.co/Utshav (model tree,
+ * adapter_config.json, file listings) and app/config/settings.py in the app repo.
+ */
+import { box, boxAccent, title, note, tag, arrow, arrowLabel, id, caption, figure } from "./diagram.ts";
+---
+
+<figure class={figure}>
+  <div class="mx-auto max-w-xl">
+    <div class={box}>
+      <p class={title}>MedGemma 4B, instruction-tuned</p>
+      <p class={note}>Google's medical model in the Gemma 3 family. Takes images and text.</p>
+      <p class={id}>google/medgemma-4b-it</p>
+    </div>
+    <span class={arrow} aria-hidden="true">↓</span>
+    <span class={arrowLabel}>loaded in 4-bit</span>
+    <div class={boxAccent}>
+      <p class={title}>LoRA fine-tune for Nepali</p>
+      <p class={note}>Unsloth and TRL. Rank 16, alpha 16, on the attention and MLP projection layers.</p>
+    </div>
+    <span class={arrow} aria-hidden="true">↓</span>
+    <span class={arrowLabel}>published on Hugging Face</span>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      <div class={box}>
+        <p class={tag}>Adapter</p>
+        <p class={`${title} mt-1`}>131 MB</p>
+        <p class={id}>medgemma-nepali-health</p>
+      </div>
+      <div class={box}>
+        <p class={tag}>4-bit weights</p>
+        <p class={`${title} mt-1`}>3.27 GB</p>
+        <p class={id}>medgemma-nepali-health-4bit</p>
+      </div>
+      <div class={box}>
+        <p class={tag}>fp16 weights</p>
+        <p class={`${title} mt-1`}>8.64 GB</p>
+        <p class={id}>medgemma-nepali-fp16</p>
+      </div>
+    </div>
+    <span class={arrow} aria-hidden="true">↓</span>
+    <span class={arrowLabel}>the app points at the fp16 build</span>
+    <div class={box}>
+      <p class={title}>Hugging Face Inference Endpoint</p>
+      <p class={note}>speaks the OpenAI chat API, so the backend reuses its OpenAI client</p>
+    </div>
+    <span class={arrow} aria-hidden="true">↓</span>
+    <div class={`${box} border-dashed`}>
+      <p class={title}>MeroDaktar</p>
+      <p class={note}>symptom interview questions</p>
+    </div>
+  </div>
+  <figcaption class={caption}>
+    From Google's base model to the endpoint the app calls.
+  </figcaption>
+</figure>

@@ -1,0 +1,60 @@
+---
+/**
+ * Two-route retrieval flow for the clinical RAG case study.
+ * Plain HTML, not an image: it reflows on a phone and follows the light/dark theme.
+ */
+const box =
+  "rounded-lg border border-parchment-border dark:border-ember-border bg-parchment-50 dark:bg-ember-900 px-3 py-2.5 text-center";
+const title = "text-[14px] font-medium text-ink-900 dark:text-ink-100 leading-snug";
+const note = "mt-0.5 text-[12.5px] text-ink-600 dark:text-ink-400 leading-snug";
+const tag = "font-mono text-[10.5px] uppercase tracking-wider text-blue-700 dark:text-blue-400";
+const arrow = "block text-center font-mono text-ink-400 dark:text-ink-500 leading-none py-1.5 select-none";
+---
+
+<figure class="not-prose font-sans my-8">
+  <div class="mx-auto max-w-lg">
+    <div class={box}>
+      <p class={title}>Question</p>
+      <p class={note}>asked in plain language</p>
+    </div>
+    <span class={arrow} aria-hidden="true">↓</span>
+    <div class={`${box} border-blue-300 dark:border-blue-800`}>
+      <p class={title}>Router</p>
+      <p class={note}>Does one passage answer this, or does it need several parts of a guideline?</p>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <span class={arrow} aria-hidden="true">↓</span>
+        <div class={`${box} h-[calc(100%-2rem)]`}>
+          <p class={tag}>Simple</p>
+          <p class={`${title} mt-1`}>Embedding search</p>
+          <p class={note}>over small chunks</p>
+        </div>
+      </div>
+      <div>
+        <span class={arrow} aria-hidden="true">↓</span>
+        <div class={`${box} h-[calc(100%-2rem)]`}>
+          <p class={tag}>Complex</p>
+          <p class={`${title} mt-1`}>Page-indexed retrieval</p>
+          <p class={note}>over whole pages</p>
+        </div>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 gap-3" aria-hidden="true">
+      <span class={arrow}>↓</span>
+      <span class={arrow}>↓</span>
+    </div>
+    <div class={box}>
+      <p class={title}>Answer with citations</p>
+      <p class={note}>every claim points back to the guideline</p>
+    </div>
+    <span class={arrow} aria-hidden="true">↓</span>
+    <div class={`${box} border-dashed`}>
+      <p class={title}>Evaluation</p>
+      <p class={note}>answer accuracy against a baseline, and response time</p>
+    </div>
+  </div>
+  <figcaption class="mt-3 text-center font-mono text-[11px] text-ink-500 dark:text-ink-400">
+    Each question takes one of two retrieval routes.
+  </figcaption>
+</figure>
