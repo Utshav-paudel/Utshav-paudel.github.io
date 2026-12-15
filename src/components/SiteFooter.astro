@@ -1,0 +1,71 @@
+---
+/**
+ * Site footer: who, where, and the same links on every page.
+ *
+ * Rendered once by the layout, after <main>. `inset` is for a page that wants
+ * it inside the notebook sheet instead.
+ */
+import { nav, site } from "../data/site.ts";
+import { listPosts } from "../lib/blog.ts";
+import { listStudies } from "../lib/work.ts";
+
+interface Props {
+  /** Render inside the notebook sheet instead of as a full-width page footer. */
+  inset?: boolean;
+}
+
+const { inset = false } = Astro.props;
+
+// Same rule as the toolbar: no link to an empty section.
+const hasPosts = (await listPosts(1)).length > 0;
+const hasStudies = (await listStudies()).length > 0;
+const pages = nav.filter(
+  (item) => (item.href !== "/blog/" || hasPosts) && (item.href !== "/work/" || hasStudies),
+);
+const elsewhere = [
+  { href: `mailto:${site.email}`, label: "Email", external: false },
+  { href: `https://github.com/${site.github}`, label: "GitHub", external: true },
+  { href: `https://huggingface.co/${site.huggingface}`, label: "Hugging Face", external: true },
+  { href: `https://linkedin.com/in/${site.linkedin}`, label: "LinkedIn", external: true },
+  ...(hasPosts ? [{ href: "/rss.xml", label: "RSS", external: false }] : []),
+];
+
+const link =
+  "inline-flex min-h-[2.75rem] min-w-[2.75rem] items-center justify-center px-2 text-sm text-ink-600 underline-offset-4 hover:text-ink-900 hover:underline dark:text-ink-400 dark:hover:text-ink-100";
+---
+
+<footer
+  data-site-footer
+  class:list={[
+    "border-t border-parchment-border dark:border-ember-border",
+    inset ? "sheet-pad bg-parchment-50/60 dark:bg-ember-900/50" : "mt-8",
+  ]}
+>
+  <div
+    class:list={[
+      "flex flex-col gap-x-8 gap-y-1 py-5 md:flex-row md:items-center md:justify-between",
+      !inset && "mx-auto max-w-5xl px-4 sm:px-6",
+    ]}
+  >
+    <p class="text-sm text-ink-600 dark:text-ink-400">
+      <span class="font-semibold text-ink-900 dark:text-ink-100">{site.name}</span>, {site.location}
+    </p>
+    <div class="-mx-2 flex flex-wrap items-center gap-x-1 md:justify-end">
+      <nav aria-label="Footer" class="flex flex-wrap">
+        {pages.map((item) => <a href={item.href} class={link}>{item.label}</a>)}
+      </nav>
+      <span class="mx-1 hidden h-4 w-px bg-parchment-border dark:bg-ember-border sm:block" aria-hidden="true"></span>
+      <ul class="flex flex-wrap">
+        {
+          elsewhere.map((item) => (
+            <li>
+              <a href={item.href} class={link} {...(item.external ? { target: "_blank", rel: "noopener" } : {})}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</footer>

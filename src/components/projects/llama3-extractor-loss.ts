@@ -1,0 +1,61 @@
+/**
+ * Training log of Utshav/Llama3-70b-Instruct-extractor-adaptor, copied from the
+ * "Training results" table on its model card:
+ * https://huggingface.co/Utshav/Llama3-70b-Instruct-extractor-adaptor
+ * Read on 2026-12-15. Values are as printed on the card. Do not edit by hand:
+ * if the card changes, copy the table again.
+ */
+export type LossRow = { step: number; epoch: number; train: number; val: number };
+
+export const llama3ExtractorLoss: LossRow[] = [
+  { step: 10, epoch: 0.0305, train: 1.4651, val: 1.4614 },
+  { step: 20, epoch: 0.0610, train: 1.2857, val: 1.3825 },
+  { step: 30, epoch: 0.0915, train: 1.3614, val: 1.3106 },
+  { step: 40, epoch: 0.1220, train: 1.1613, val: 1.2354 },
+  { step: 50, epoch: 0.1524, train: 1.1483, val: 1.1536 },
+  { step: 60, epoch: 0.1829, train: 1.1123, val: 1.0586 },
+  { step: 70, epoch: 0.2134, train: 1.0873, val: 0.9631 },
+  { step: 80, epoch: 0.2439, train: 0.8711, val: 0.8951 },
+  { step: 90, epoch: 0.2744, train: 0.8709, val: 0.8485 },
+  { step: 100, epoch: 0.3049, train: 0.8406, val: 0.8152 },
+  { step: 110, epoch: 0.3354, train: 0.8181, val: 0.7901 },
+  { step: 120, epoch: 0.3659, train: 0.8111, val: 0.7741 },
+  { step: 130, epoch: 0.3963, train: 0.7284, val: 0.7599 },
+  { step: 140, epoch: 0.4268, train: 0.7409, val: 0.7474 },
+  { step: 150, epoch: 0.4573, train: 0.6901, val: 0.7374 },
+  { step: 160, epoch: 0.4878, train: 0.6622, val: 0.7287 },
+  { step: 170, epoch: 0.5183, train: 0.6912, val: 0.7212 },
+  { step: 180, epoch: 0.5488, train: 0.7425, val: 0.7156 },
+  { step: 190, epoch: 0.5793, train: 0.7135, val: 0.7095 },
+  { step: 200, epoch: 0.6098, train: 0.7233, val: 0.7040 },
+  { step: 210, epoch: 0.6402, train: 0.7314, val: 0.6985 },
+  { step: 220, epoch: 0.6707, train: 0.659, val: 0.6916 },
+  { step: 230, epoch: 0.7012, train: 0.6884, val: 0.6870 },
+  { step: 240, epoch: 0.7317, train: 0.6891, val: 0.6845 },
+  { step: 250, epoch: 0.7622, train: 0.6736, val: 0.6813 },
+  { step: 260, epoch: 0.7927, train: 0.6487, val: 0.6784 },
+  { step: 270, epoch: 0.8232, train: 0.5908, val: 0.6755 },
+  { step: 280, epoch: 0.8537, train: 0.6864, val: 0.6728 },
+  { step: 290, epoch: 0.8841, train: 0.6581, val: 0.6688 },
+  { step: 300, epoch: 0.9146, train: 0.6816, val: 0.6667 },
+  { step: 310, epoch: 0.9451, train: 0.6503, val: 0.6648 },
+  { step: 320, epoch: 0.9756, train: 0.6625, val: 0.6626 },
+  { step: 330, epoch: 1.0061, train: 0.6392, val: 0.6616 },
+  { step: 340, epoch: 1.0366, train: 0.6319, val: 0.6613 },
+  { step: 350, epoch: 1.0671, train: 0.6228, val: 0.6613 },
+  { step: 360, epoch: 1.0976, train: 0.5918, val: 0.6606 },
+  { step: 370, epoch: 1.1280, train: 0.6028, val: 0.6589 },
+  { step: 380, epoch: 1.1585, train: 0.6563, val: 0.6569 },
+  { step: 390, epoch: 1.1890, train: 0.6154, val: 0.6556 },
+  { step: 400, epoch: 1.2195, train: 0.5797, val: 0.6545 },
+  { step: 410, epoch: 1.25, train: 0.6137, val: 0.6538 },
+  { step: 420, epoch: 1.2805, train: 0.6174, val: 0.6533 },
+  { step: 430, epoch: 1.3110, train: 0.5981, val: 0.6528 },
+  { step: 440, epoch: 1.3415, train: 0.5793, val: 0.6526 },
+  { step: 450, epoch: 1.3720, train: 0.5626, val: 0.6523 },
+  { step: 460, epoch: 1.4024, train: 0.5864, val: 0.6520 },
+  { step: 470, epoch: 1.4329, train: 0.5874, val: 0.6519 },
+  { step: 480, epoch: 1.4634, train: 0.6221, val: 0.6518 },
+  { step: 490, epoch: 1.4939, train: 0.5727, val: 0.6517 },
+  { step: 500, epoch: 1.5244, train: 0.5776, val: 0.6518 },
+];

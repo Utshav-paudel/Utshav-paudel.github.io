@@ -29,9 +29,49 @@ try {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>CV · {site.name}</title>
-    <meta name="description" content={`Curriculum Vitae of ${site.name}`} />
-    <link rel="canonical" href={canonical} />
+    {
+      // Search and link-preview tags. This page does not use Layout.astro, so
+      // it carries its own copy. Absolute URLs come from `site` in astro.config.mjs.
+      (() => {
+        const origin = Astro.site ?? new URL(site.url);
+        const url = new URL("/cv/", origin).href;
+        const pageTitle = `CV · ${site.name}`;
+        const description = `CV of ${site.name}, AI Engineer working on production LLM systems for clinical and healthcare use. Experience, projects, skills and education.`;
+        const image = new URL("/og.png", origin).href;
+        const imageAlt = `${site.title}. ${origin.hostname.replace(/^www\./, "")}`;
+        // A SHOW_DRAFTS=1 preview lists draft posts on this page. Keep previews out of search.
+        const preview = typeof process !== "undefined" && process.env.SHOW_DRAFTS === "1";
+        return (
+          <>
+            <meta name="description" content={description} />
+            <meta name="author" content={site.name} />
+            <meta name="robots" content={preview ? "noindex, follow" : "index, follow, max-image-preview:large"} />
+            <link rel="canonical" href={url} />
+            <meta property="og:site_name" content={site.name} />
+            <meta property="og:type" content="website" />
+            <meta property="og:title" content={pageTitle} />
+            <meta property="og:description" content={description} />
+            <meta property="og:url" content={url} />
+            <meta property="og:locale" content="en_US" />
+            <meta property="og:image" content={image} />
+            <meta property="og:image:type" content="image/png" />
+            <meta property="og:image:width" content="1200" />
+            <meta property="og:image:height" content="630" />
+            <meta property="og:image:alt" content={imageAlt} />
+            <meta name="twitter:card" content="summary_large_image" />
+            <meta name="twitter:title" content={pageTitle} />
+            <meta name="twitter:description" content={description} />
+            <meta name="twitter:image" content={image} />
+            <meta name="twitter:image:alt" content={imageAlt} />
+          </>
+        );
+      })()
+    }
+    <meta name="theme-color" content="#fafaf9" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -100,6 +140,17 @@ try {
       ul.writing time { font-family: "JetBrains Mono", monospace; font-size: 0.78rem; color: #57534e; white-space: nowrap; }
       .placeholder { font-size: 0.9rem; color: #78716c; font-style: italic; }
 
+      /* On screen, links inside a sentence get an underline so they do not rely
+         on colour alone (their inline style turns it off). Print is untouched,
+         so the PDF made from this page looks as before. */
+      @media screen {
+        ul.bullets a {
+          text-decoration: underline !important;
+          text-decoration-color: rgba(37, 99, 235, 0.5) !important;
+          text-underline-offset: 2px;
+        }
+      }
+
       @media print {
         body { background: white; }
         .controls { display: none; }
@@ -132,20 +183,10 @@ try {
       <h1>{site.name}</h1>
       <p class="subtitle">{site.headline}</p>
       <div class="meta">
-        <span>📍 {site.location}</span>
+        <span>{site.location}</span>
         <a href={`mailto:${site.email}`}>{site.email}</a>
         <a href={`https://github.com/${site.github}`} target="_blank" rel="noopener">github.com/{site.github}</a>
         <a href={`https://linkedin.com/in/${site.linkedin}`} target="_blank" rel="noopener">linkedin.com/in/{site.linkedin}</a>
-      </div>
-
-      <h2>Education</h2>
-      <div class="row">
-        <div>
-          <h3>{education.degree}</h3>
-          <div class="org">{education.school}</div>
-          <div class="where">{education.location}</div>
-        </div>
-        <time>{education.start} → {education.end}</time>
       </div>
 
       <h2>Experience</h2>
@@ -158,7 +199,7 @@ try {
                 <div class="org">{job.company}</div>
                 <div class="where">{job.location}</div>
               </div>
-              <time>{job.start} → {job.end}</time>
+              <time>{job.start} to {job.end}</time>
             </div>
             <ul class="bullets">
               {job.bullets.map((b) => <li>{b}</li>)}
@@ -188,22 +229,35 @@ try {
         ))
       }
 
-      <h2>Selected Writing</h2>
-      {writing.length > 0 ? (
-        <ul class="writing">
-          {writing.map((w) => (
-            <li>
-              <a href={w.url}>{w.title}</a>
-              <time>{w.publishedAt.slice(0, 10)}</time>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p class="placeholder">See <a href="/blog/" style="color:#2563eb;text-decoration:none">utshavpaudel.com.np/blog</a> for recent posts.</p>
+      {writing.length > 0 && (
+        <>
+          <h2>Selected Writing</h2>
+          <ul class="writing">
+            {writing.map((w) => (
+              <li>
+                <a href={w.url}>{w.title}</a>
+                <time>{w.publishedAt.slice(0, 10)}</time>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
-      <h2>Open Source / Talks</h2>
-      <p class="placeholder">Forthcoming: signature open-source project on clinical LLM evaluation in development. Updates at <a href={`https://github.com/${site.github}`} style="color:#2563eb;text-decoration:none">github.com/{site.github}</a>.</p>
+      <h2>Public Models</h2>
+      <ul class="bullets">
+        <li><a href="https://huggingface.co/Utshav/medgemma-nepali-fp16" style="color:#2563eb;text-decoration:none">MedGemma-Nepali</a>: MedGemma 4B (Gemma 3 family) fine-tuned for Nepali clinical image-text reasoning.</li>
+        <li><a href="https://huggingface.co/Utshav/LLama3-70b-Instruct-finetuned-extractions" style="color:#2563eb;text-decoration:none">Llama-3-70B Extractor</a>: structured information extraction from web content, with adapter and 4-bit variants.</li>
+      </ul>
+
+      <h2>Education</h2>
+      <div class="row">
+        <div>
+          <h3>{education.degree}</h3>
+          <div class="org">{education.school}</div>
+          <div class="where">{education.location}</div>
+        </div>
+        <time>{education.start} to {education.end}</time>
+      </div>
     </article>
   </body>
 </html>

@@ -1,0 +1,153 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import Cell from "../../components/Cell.astro";
+import Icon from "../../components/Icon.astro";
+import { listProjectPages } from "../../components/projects/entries.ts";
+import { projects } from "../../data/projects.ts";
+import { site } from "../../data/site.ts";
+
+const pages = await listProjectPages();
+const pageFor = (slug?: string) => pages.find((p) => p.slug === slug);
+
+type OutsideLink = { label: string; href: string; icon: "github" | "external" };
+const outsideLinks = (repo?: string, url?: string): OutsideLink[] => {
+  const links: OutsideLink[] = [];
+  if (repo) links.push({ label: "GitHub", href: repo, icon: "github" });
+  if (url)
+    links.push({
+      label: /huggingface\.co/.test(url) ? "Model" : "Visit",
+      href: url,
+      icon: "external",
+    });
+  return links;
+};
+
+const pill =
+  "inline-flex items-center gap-1.5 font-mono text-[11px] px-2.5 py-1 rounded-md border border-ink-200 dark:border-ink-700 text-ink-600 dark:text-ink-300 hover:border-ink-400 dark:hover:border-ink-500 hover:text-ink-900 dark:hover:text-ink-100 transition-colors";
+---
+
+<Layout
+  filename="projects.ipynb"
+  title={`Projects · ${site.name}`}
+  description="Public projects with the code, model weights and datasets linked: what was built, how it works, and what the public record shows."
+>
+  <div class="px-4 sm:px-10 py-8 sm:py-10 border-b border-parchment-border dark:border-ember-border">
+    <h1 class="text-3xl font-medium tracking-tight text-ink-900 dark:text-ink-100">Projects</h1>
+    <p class="mt-2 text-ink-600 dark:text-ink-400 max-w-xl">
+      Work you can open and inspect: the code and the model weights are public. Each
+      write-up says what I built, how it works, and which numbers the public record does and does
+      not back.
+    </p>
+  </div>
+
+  <Cell kind="code" count={1}>
+    <span>projects.</span><span class="text-blue-600 dark:text-blue-400">all</span>()
+  </Cell>
+
+  <Cell kind="output" count={1} attached>
+    <ul class="not-prose space-y-3">
+      {
+        projects.map((project) => {
+          const entry = pageFor(project.slug);
+          const href = entry ? `/projects/${entry.slug}/` : undefined;
+          return (
+            <li class="group relative rounded-lg border border-parchment-border dark:border-ember-border bg-parchment-50 dark:bg-ember-900 p-4 sm:p-5 hover:border-parchment-200 dark:hover:border-ember-700 transition-colors">
+              <div class="flex items-start gap-3">
+                {project.glyph && (
+                  <div
+                    class:list={[
+                      "shrink-0 w-10 h-10 rounded-md flex items-center justify-center text-lg",
+                      project.glyphAccent ?? "bg-ink-100 text-ink-700 dark:bg-ink-800 dark:text-ink-300",
+                    ]}
+                    aria-hidden="true"
+                  >
+                    {project.glyph}
+                  </div>
+                )}
+                <div class="min-w-0 flex-1">
+                  <h2 class="font-sans text-lg font-medium text-ink-900 dark:text-ink-100 leading-tight [overflow-wrap:anywhere]">
+                    {href ? (
+                      <a href={href} class="after:absolute after:inset-0 group-hover:underline decoration-dotted underline-offset-2">
+                        {project.name}
+                      </a>
+                    ) : (
+                      project.name
+                    )}
+                  </h2>
+                  {project.domain && (
+                    <span
+                      class:list={[
+                        "inline-block mt-1.5 font-mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded",
+                        project.domainAccent ?? "bg-ink-100 text-ink-700 dark:bg-ink-800 dark:text-ink-300",
+                      ]}
+                    >
+                      {project.domain}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <p class="font-editorial text-[16px] text-ink-700 dark:text-ink-300 mt-3 leading-[1.55]">
+                {entry ? entry.data.summary : project.tagline}
+              </p>
+
+              {entry && entry.data.metrics.length > 0 && (
+                <div class="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-xs text-ink-600 dark:text-ink-400">
+                  {entry.data.metrics.map((m) => (
+                    <span><span class="text-ink-900 dark:text-ink-100 font-medium">{m.value}</span> {m.label}</span>
+                  ))}
+                </div>
+              )}
+
+              <div class="mt-3 flex flex-wrap gap-1.5">
+                {project.stack.map((t) => (
+                  <span class="font-mono text-[10.5px] px-1.5 py-0.5 rounded bg-ink-50 dark:bg-ink-900 border border-ink-200 dark:border-ink-800 text-ink-600 dark:text-ink-400">
+                    {t}
+                  </span>
+                ))}
+              </div>
+
+              <div class="mt-4 flex flex-wrap items-center gap-2">
+                {href && (
+                  <span class="inline-flex items-center gap-1.5 font-mono text-[11px] text-blue-700 dark:text-blue-400 mr-1" aria-hidden="true">
+                    Read the write-up
+                    <Icon name="arrow-right" size={12} />
+                  </span>
+                )}
+                {outsideLinks(project.repo, project.url).map((l) => (
+                  <a href={l.href} target="_blank" rel="noopener" class={`relative z-10 ${pill}`}>
+                    <Icon name={l.icon} size={12} />
+                    {l.label}
+                  </a>
+                ))}
+              </div>
+
+              {entry && (entry.data.role || entry.data.period) && (
+                <p class="mt-3 font-mono text-xs text-ink-500">
+                  {[entry.data.role, entry.data.period].filter(Boolean).join(" · ")}
+                </p>
+              )}
+            </li>
+          );
+        })
+      }
+    </ul>
+  </Cell>
+
+  <Cell kind="markdown" count={null}>
+    <p class="text-[15px] text-ink-700 dark:text-ink-300">
+      Everything else I have published, including earlier models and learning repos, is on my
+      profiles.
+    </p>
+    <div class="not-prose mt-3 flex flex-wrap gap-2">
+      <a href={`https://github.com/${site.github}`} target="_blank" rel="noopener" class={pill}>
+        <Icon name="github" size={12} />
+        GitHub
+      </a>
+      <a href="https://huggingface.co/Utshav" target="_blank" rel="noopener" class={pill}>
+        <Icon name="external" size={12} />
+        Hugging Face
+      </a>
+    </div>
+  </Cell>
+</Layout>

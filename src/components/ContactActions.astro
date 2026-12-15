@@ -1,0 +1,43 @@
+---
+/**
+ * The row of actions under a page header: email, the CV in both forms, and the
+ * three profiles. Every link comes from src/data/site.ts.
+ * On a phone the two buttons share the first row and the links wrap below.
+ */
+import Icon from "./Icon.astro";
+import { site } from "../data/site.ts";
+
+interface Props {
+  class?: string;
+}
+const { class: className = "" } = Astro.props;
+---
+
+<div class:list={["flex flex-wrap items-center gap-x-5 gap-y-1", className]}>
+  <div class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+    <a href={`mailto:${site.email}`} class="btn btn-primary">
+      <Icon name="mail" size={16} />
+      Email me
+    </a>
+    <a href="/cv/" class="btn btn-secondary">
+      <Icon name="file-text" size={16} />
+      Read CV
+    </a>
+  </div>
+  <a href="/cv.pdf" download="utshav-paudel-cv.pdf" class="link-row">
+    <Icon name="download" size={16} />
+    CV as PDF
+  </a>
+  <a href={`https://github.com/${site.github}`} target="_blank" rel="noopener" class="link-row">
+    <Icon name="github" size={16} />
+    GitHub
+  </a>
+  <a href={`https://huggingface.co/${site.huggingface}`} target="_blank" rel="noopener" class="link-row">
+    <Icon name="external" size={16} />
+    Hugging Face
+  </a>
+  <a href={`https://linkedin.com/in/${site.linkedin}`} target="_blank" rel="noopener" class="link-row">
+    <Icon name="linkedin" size={16} />
+    LinkedIn
+  </a>
+</div>

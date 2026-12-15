@@ -2,11 +2,15 @@
 import type { Project } from "../data/projects.ts";
 import Icon from "./Icon.astro";
 import { site } from "../data/site.ts";
+import { projectHref } from "./projects/entries.ts";
 
 interface Props {
   project: Project;
 }
 const { project } = Astro.props;
+
+// Set only when the project has a published write-up under /projects/.
+const detailHref = await projectHref(project.slug);
 
 type ProjectLink = { label: string; href: string; icon: "github" | "external" };
 const links: ProjectLink[] = [];
@@ -37,7 +41,13 @@ if (links.length === 0)
     )}
     <div class="min-w-0 flex-1">
       <h3 class="font-medium text-ink-900 dark:text-ink-100 text-base leading-tight">
-        {project.name}
+        {detailHref ? (
+          <a href={detailHref} class="hover:underline decoration-dotted underline-offset-2">
+            {project.name}
+          </a>
+        ) : (
+          project.name
+        )}
       </h3>
       {project.domain && (
         <span
@@ -67,6 +77,17 @@ if (links.length === 0)
   </div>
 
   <div class="mt-4 flex flex-wrap gap-2">
+    {
+      detailHref && (
+        <a
+          href={detailHref}
+          class="inline-flex items-center gap-1.5 font-mono text-[11px] px-2.5 py-1 rounded-md border border-blue-200 dark:border-blue-900 text-blue-700 dark:text-blue-400 hover:border-blue-400 dark:hover:border-blue-600 transition-colors"
+        >
+          Read the write-up
+          <Icon name="arrow-right" size={12} />
+        </a>
+      )
+    }
     {
       links.map((l) => (
         <a

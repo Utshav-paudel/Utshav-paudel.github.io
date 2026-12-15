@@ -5,6 +5,7 @@
  * for rendering a post body.
  */
 import { getCollection, type CollectionEntry } from "astro:content";
+import { showDrafts } from "./drafts.ts";
 
 export type BlogEntry = CollectionEntry<"blog">;
 
@@ -45,7 +46,7 @@ export function toMeta(entry: BlogEntry): PostMeta {
 
 /** Published entries, newest first. */
 export async function listEntries(): Promise<BlogEntry[]> {
-  const entries = await getCollection("blog", ({ data }) => !data.draft);
+  const entries = await getCollection("blog", ({ data }) => showDrafts || !data.draft);
   return entries.sort(
     (a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime(),
   );

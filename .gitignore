@@ -8,3 +8,9 @@ dist/
 .vscode/
 npm-debug.log*
 *.log
+
+# local preview builds and LaTeX by-products
+dist-drafts/
+cv-latex/*.aux
+cv-latex/*.out
+cv-latex/*.pdf

@@ -1,0 +1,51 @@
+---
+/**
+ * One section of a notebook page: a heading, the In [n]: prompt that marks it
+ * as a cell, and the content.
+ *
+ * On wide screens the prompt hangs in the left margin, as it does in Jupyter.
+ * On phones there is no margin to spare, so it sits at the end of the heading
+ * row and the content keeps the full width.
+ */
+interface Props {
+  title: string;
+  /** Cell number shown in the prompt. Leave out for no prompt. */
+  count?: number;
+  /** Anchor id for the section. Defaults to a slug of the title. */
+  id?: string;
+}
+
+const { title, count } = Astro.props;
+const id =
+  Astro.props.id ??
+  title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+---
+
+<section
+  aria-labelledby={`${id}-title`}
+  id={id}
+  class="sheet-pad relative border-t border-parchment-border pb-8 pt-6 dark:border-ember-border sm:py-10"
+>
+  <div class="relative mb-4 flex items-baseline justify-between gap-4 sm:mb-6">
+    <h2
+      id={`${id}-title`}
+      class="text-[1.3125rem] font-semibold leading-tight tracking-tight text-ink-900 dark:text-ink-100 sm:text-2xl"
+    >
+      {title}
+    </h2>
+    {
+      count !== undefined && (
+        <span
+          class="cell-prompt lg:absolute lg:bottom-[0.3rem] lg:right-full lg:mr-5"
+          aria-hidden="true"
+        >
+          In [{count}]:
+        </span>
+      )
+    }
+  </div>
+  <slot />
+</section>

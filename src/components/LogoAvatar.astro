@@ -6,7 +6,7 @@ interface Props {
   logoUrl?: string;
   /** Tailwind classes for the avatar background. Defaults to white. */
   bgClass?: string;
-  /** Name (used for alt text and fallback initial). */
+  /** Name (used for the fallback initial). */
   name: string;
   /** Diameter in pixels. */
   size?: number;
@@ -47,9 +47,10 @@ const fallbackTextClass = isDarkBg ? "text-ink-100" : "text-ink-700";
   {
     logoUrl ? (
       <>
+        {/* Decorative: the name is always written next to the logo. */}
         <img
           src={logoUrl}
-          alt={`${name} logo`}
+          alt=""
           width={size}
           height={size}
           loading="lazy"

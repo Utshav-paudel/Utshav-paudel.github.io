@@ -1,42 +1,63 @@
 ---
 import ThemeToggle from "./ThemeToggle.astro";
-import { nav } from "../data/site.ts";
+import { nav, site } from "../data/site.ts";
+import { listPosts } from "../lib/blog.ts";
+import { listStudies } from "../lib/work.ts";
 
 interface Props {
+  /** Notebook filename for the current page, e.g. "home.ipynb". */
   filename: string;
 }
 const { filename } = Astro.props;
-const path = Astro.url.pathname;
+const path = Astro.url.pathname.endsWith("/") ? Astro.url.pathname : `${Astro.url.pathname}/`;
+// An empty section reads worse than no section: only link blog and work once
+// they have something published.
+const hasPosts = (await listPosts(1)).length > 0;
+const hasStudies = (await listStudies()).length > 0;
+const navItems = nav.filter(
+  (item) =>
+    // The site name on the left is the home link.
+    item.href !== "/" &&
+    (item.href !== "/blog/" || hasPosts) &&
+    (item.href !== "/work/" || hasStudies),
+);
+const [firstName, ...otherNames] = site.name.split(" ");
+// With every section published the bar gets tight on a 360px phone, so the
+// surname steps aside there. The full name stays in the link's label.
+const tight = navItems.length > 3;
 ---
 
 <header class="toolbar sticky top-0 z-30 backdrop-blur-md bg-parchment-25/85 dark:bg-ember-950/85 border-b border-parchment-border dark:border-ember-border">
-  <div class="mx-auto max-w-5xl px-4 sm:px-6">
-    <div class="flex items-center justify-between h-12 gap-4">
-      <div class="flex items-center gap-2 min-w-0">
-        <div class="flex gap-1.5 shrink-0" aria-hidden="true">
-          <span class="w-2.5 h-2.5 rounded-full bg-rose-400 dark:bg-rose-500"></span>
-          <span class="w-2.5 h-2.5 rounded-full bg-amber-400 dark:bg-amber-500"></span>
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 dark:bg-emerald-500"></span>
-        </div>
-        <span class="font-mono text-xs text-ink-500 dark:text-ink-400 truncate">
-          {filename}
-        </span>
-      </div>
+  <div class="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-4 sm:px-6">
+    <div class="flex min-w-0 shrink-0 items-center gap-2.5 sm:shrink">
+      <a
+        href="/"
+        aria-label={`${site.name}, home`}
+        class="inline-flex min-h-[2.75rem] min-w-0 items-center whitespace-nowrap text-[15px] font-semibold tracking-tight text-ink-900 dark:text-ink-100"
+      >
+        <span>{firstName}</span>
+        <span class:list={["truncate", tight && "hidden min-[400px]:inline"]}>&nbsp;{otherNames.join(" ")}</span>
+      </a>
+      <span class="hidden text-ink-300 dark:text-ink-700 sm:inline" aria-hidden="true">/</span>
+      <span class="hidden truncate font-mono text-xs text-ink-600 dark:text-ink-400 sm:inline">
+        {filename}
+      </span>
+    </div>
 
-      <nav class="flex items-center gap-1 sm:gap-2" aria-label="Primary">
+    {/* If the links ever outgrow the bar they scroll sideways inside it. The page itself never does. */}
+    <div class="flex min-w-0 items-center">
+      <nav class="flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]" aria-label="Primary">
         {
-          nav.map((item) => {
-            const active =
-              item.href === "/"
-                ? path === "/"
-                : path.startsWith(item.href);
+          navItems.map((item) => {
+            const active = path.startsWith(item.href);
             return (
               <a
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 class:list={[
-                  "font-mono text-xs px-2.5 py-1.5 rounded transition-colors",
+                  "inline-flex min-h-[2.75rem] min-w-[2.75rem] shrink-0 items-center justify-center px-2 sm:px-3 text-sm font-medium underline-offset-[7px] decoration-2 transition-colors",
                   active
-                    ? "bg-ink-200 dark:bg-ink-800 text-ink-900 dark:text-ink-100"
+                    ? "text-ink-900 dark:text-ink-100 underline"
                     : "text-ink-600 dark:text-ink-400 hover:text-ink-900 dark:hover:text-ink-100",
                 ]}
               >
@@ -45,20 +66,8 @@ const path = Astro.url.pathname;
             );
           })
         }
-        <ThemeToggle />
       </nav>
-    </div>
-
-    <div class="flex items-center gap-2 h-8 -mt-px border-t border-ink-200 dark:border-ink-800 text-[11px] font-mono text-ink-500 dark:text-ink-400">
-      <span class="px-1">File</span>
-      <span class="px-1">Edit</span>
-      <span class="px-1">View</span>
-      <span class="px-1">Run</span>
-      <span class="px-1">Kernel</span>
-      <span class="ml-auto flex items-center gap-1.5">
-        <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span>kernel: utshav · idle</span>
-      </span>
+      <ThemeToggle />
     </div>
   </div>
 </header>

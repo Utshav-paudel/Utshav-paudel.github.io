@@ -1,164 +1,149 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import Cell from "../components/Cell.astro";
-import Icon from "../components/Icon.astro";
+import Avatar from "../components/Avatar.astro";
+import Contact from "../components/Contact.astro";
+import ContactActions from "../components/ContactActions.astro";
 import ExperienceCard from "../components/ExperienceCard.astro";
+import Icon from "../components/Icon.astro";
+import Section from "../components/Section.astro";
 import SkillItem from "../components/SkillItem.astro";
-import LogoAvatar from "../components/LogoAvatar.astro";
 import { site } from "../data/site.ts";
-import { experience } from "../data/experience.ts";
+import { experience, type Experience } from "../data/experience.ts";
 import { skillGroups, education } from "../data/skills.ts";
+
+// The degree uses the same timeline row as a job.
+const degree: Experience = {
+  role: education.degree,
+  company: education.school,
+  companyUrl: education.schoolUrl,
+  companyDomain: education.schoolDomain,
+  logoUrl: education.logoUrl,
+  location: education.location,
+  start: education.start,
+  end: education.end,
+  bullets: [],
+};
+
+const hf = "https://huggingface.co";
+const openWork = [
+  {
+    links: [{ label: "MedGemma-Nepali", href: `${hf}/Utshav/medgemma-nepali-fp16` }],
+    text: "MedGemma 4B (Gemma 3 family) fine-tuned for Nepali clinical image-text reasoning. In MeroDaktar it writes the interview questions.",
+  },
+  {
+    links: [{ label: "Llama-3-70B Extractor", href: `${hf}/Utshav/LLama3-70b-Instruct-finetuned-extractions` }],
+    text: "Structured information extraction from web content. Adapter and 4-bit variants also released.",
+  },
+];
 ---
 
 <Layout filename="about.ipynb" title={`About · ${site.name}`}>
-  <div class="px-4 sm:px-10 py-8 sm:py-10 border-b border-parchment-border dark:border-ember-border">
-    <div class="flex items-start justify-between gap-4 flex-wrap">
-      <div class="min-w-0">
-        <h1 class="text-3xl font-semibold tracking-tight text-ink-900 dark:text-ink-100">About</h1>
-        <p class="mt-1 text-ink-500 dark:text-ink-400 text-sm font-mono">about.ipynb</p>
-      </div>
-      <a
-        href="/cv.pdf"
-        download="utshav-paudel-cv.pdf"
-        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-md border border-ink-300 dark:border-ink-700 text-sm font-medium hover:border-ink-500 dark:hover:border-ink-400 transition-colors"
-      >
-        <Icon name="download" size={15} />
-        Download CV
-      </a>
+  <header class="about-head sheet-pad pb-6 pt-4 sm:pb-11 sm:pt-10 lg:pt-12">
+    <div class="about-photo">
+      <Avatar class="w-16 md:w-40 lg:w-44" size={176} />
     </div>
-    <p class="mt-5 font-editorial text-ink-800 dark:text-ink-200 leading-[1.6] text-[17px] sm:text-[18px] max-w-2xl">
+
+    <h1 class="about-title text-[1.75rem] font-semibold leading-[1.08] tracking-[-0.03em] text-ink-900 dark:text-ink-50 sm:text-4xl md:text-5xl">
+      About
+    </h1>
+
+    <p class="about-bio max-w-[38rem] font-editorial text-[1.0625rem] leading-[1.6] text-ink-800 dark:text-ink-200 sm:text-[1.1875rem]">
       {site.bio}
     </p>
-    <p class="mt-3 flex items-center gap-1.5 text-sm text-ink-500 dark:text-ink-400">
-      <Icon name="map-pin" size={14} />
-      {site.location}
+
+    <div class="about-actions">
+      <ContactActions />
+    </div>
+  </header>
+
+  <Section title="Experience" count={1}>
+    <div>
+      {experience.map((job) => <ExperienceCard job={job} />)}
+    </div>
+  </Section>
+
+  <Section title="Public models" count={2}>
+    <p class="max-w-[40rem] font-editorial text-[16.5px] leading-[1.55] text-ink-800 dark:text-ink-200">
+      Models I have published on Hugging Face: a medical multimodal fine-tune for Nepali, and an information-extraction fine-tune.
     </p>
-  </div>
+    <ul class="mt-6 border-t border-parchment-border dark:border-ember-border">
+      {
+        openWork.map((entry) => (
+          <li class="rail-grid border-b border-parchment-border py-1.5 dark:border-ember-border md:items-start">
+            <p class="flex flex-col items-start text-[15px] font-medium leading-snug">
+              {entry.links.map((l) => (
+                <a href={l.href} target="_blank" rel="noopener" class="link inline-flex min-h-[2.75rem] items-center break-all">{l.label}</a>
+              ))}
+            </p>
+            <p class="max-w-[34rem] pb-2.5 font-editorial text-base leading-[1.55] text-ink-700 dark:text-ink-300 md:py-2.5">
+              {entry.text}
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-2">
+      <a href={`${hf}/Utshav`} target="_blank" rel="noopener" class="link-row">
+        Full profile on Hugging Face
+        <Icon name="external" size={14} class="text-ink-500 dark:text-ink-400" />
+      </a>
+    </p>
+  </Section>
 
-  <Cell kind="markdown" count={null}>
-    <div class="flex items-center gap-2 text-ink-700 dark:text-ink-300">
-      <Icon name="briefcase" size={16} class="text-ink-500" />
-      <h2 class="text-base font-medium tracking-tight">Timeline</h2>
-    </div>
-  </Cell>
-
-  <Cell kind="code" count={1}>
-    <span>experience.<span class="text-blue-600 dark:text-blue-400">timeline</span>()</span>
-  </Cell>
-
-  <Cell kind="output" count={1} attached>
-    <div class="not-prose space-y-3">
-      {experience.map((job) => <ExperienceCard job={job} expanded={true} />)}
-    </div>
-  </Cell>
-
-  <Cell kind="markdown" count={null}>
-    <div class="flex items-center gap-2 text-ink-700 dark:text-ink-300">
-      <Icon name="sparkles" size={16} class="text-ink-500" />
-      <h2 class="text-base font-medium tracking-tight">Skills</h2>
-    </div>
-  </Cell>
-
-  <Cell kind="code" count={2}>
-    <span>utshav.<span class="text-blue-600 dark:text-blue-400">skills</span></span>
-  </Cell>
-
-  <Cell kind="output" count={2} attached>
-    <div class="not-prose space-y-5">
+  <Section title="Skills" count={3}>
+    <dl class="space-y-5">
       {
         skillGroups.map((group) => (
-          <div>
-            <h3 class="font-mono text-[11px] uppercase tracking-wider text-ink-500 dark:text-ink-400 mb-2">
-              {group.category}
-            </h3>
-            <div class="flex flex-wrap gap-2">
-              {group.items.map((s) => <SkillItem skill={s} />)}
-            </div>
+          <div class="rail-grid gap-y-2">
+            <dt class="text-[15px] font-medium text-ink-600 dark:text-ink-400 md:pt-1">{group.category}</dt>
+            <dd>
+              <ul class="flex flex-wrap gap-2">
+                {group.items.map((s) => <SkillItem skill={s} />)}
+              </ul>
+            </dd>
           </div>
         ))
       }
+    </dl>
+  </Section>
+
+  <Section title="Education" count={4}>
+    <div>
+      <ExperienceCard job={degree} />
     </div>
-  </Cell>
+  </Section>
 
-  <Cell kind="markdown" count={null}>
-    <div class="flex items-center gap-2 text-ink-700 dark:text-ink-300">
-      <Icon name="code" size={16} class="text-ink-500" />
-      <h2 class="text-base font-medium tracking-tight">Open models & datasets</h2>
-    </div>
-  </Cell>
-
-  <Cell kind="code" count={3}>
-    <span>utshav.<span class="text-blue-600 dark:text-blue-400">huggingface</span></span>
-  </Cell>
-
-  <Cell kind="output" count={3} attached>
-    <div class="not-prose rounded-lg border border-parchment-border dark:border-ember-border bg-parchment-50 dark:bg-ember-900 p-5 sm:p-6 space-y-4">
-      <p class="font-editorial text-[16px] sm:text-[17px] text-ink-800 dark:text-ink-200 leading-[1.6]">
-        Open-source models and datasets on Hugging Face. Medical multimodal models for low-resource clinical settings, plus information-extraction fine-tunes.
-      </p>
-      <ul class="not-prose space-y-2.5">
-        <li class="font-editorial text-[15.5px] leading-[1.55] text-ink-700 dark:text-ink-300">
-          <a href="https://huggingface.co/Utshav/medgemma-nepali-fp16" target="_blank" rel="noopener" class="font-sans font-medium text-blue-700 dark:text-blue-400 hover:underline decoration-dotted underline-offset-2">MedGemma-Nepali</a>
-          <span>: Gemma-3 / MedGemma 4B fine-tuned for Nepali clinical image-text reasoning. Powers MeroDaktar.</span>
-        </li>
-        <li class="font-editorial text-[15.5px] leading-[1.55] text-ink-700 dark:text-ink-300">
-          <a href="https://huggingface.co/Utshav/LLama3-70b-Instruct-finetuned-extractions" target="_blank" rel="noopener" class="font-sans font-medium text-blue-700 dark:text-blue-400 hover:underline decoration-dotted underline-offset-2">Llama-3-70B Extractor</a>
-          <span>: structured information extraction from web content. Adapter and 4-bit variants also released.</span>
-        </li>
-        <li class="font-editorial text-[15.5px] leading-[1.55] text-ink-700 dark:text-ink-300">
-          <a href="https://huggingface.co/datasets/Utshav/Dental_website_scraping" target="_blank" rel="noopener" class="font-sans font-medium text-blue-700 dark:text-blue-400 hover:underline decoration-dotted underline-offset-2">Dental_website_scraping</a>
-          <span class="font-sans"> + </span>
-          <a href="https://huggingface.co/datasets/Utshav/Dentalweb_extraction" target="_blank" rel="noopener" class="font-sans font-medium text-blue-700 dark:text-blue-400 hover:underline decoration-dotted underline-offset-2">Dentalweb_extraction</a>
-          <span>: open datasets from the Digital-Dandelion dental-modernization project.</span>
-        </li>
-      </ul>
-      <p class="font-mono text-[11px] text-ink-500 dark:text-ink-400 pt-1">
-        <a href="https://huggingface.co/Utshav" target="_blank" rel="noopener" class="text-blue-700 dark:text-blue-400 hover:underline inline-flex items-center gap-1">
-          full profile on Hugging Face <Icon name="arrow-right" size={12} />
-        </a>
-      </p>
-    </div>
-  </Cell>
-
-  <Cell kind="markdown" count={null}>
-    <div class="flex items-center gap-2 text-ink-700 dark:text-ink-300">
-      <Icon name="file-text" size={16} class="text-ink-500" />
-      <h2 class="text-base font-medium tracking-tight">Education</h2>
-    </div>
-  </Cell>
-
-  <Cell kind="code" count={4}>
-    <span>utshav.<span class="text-blue-600 dark:text-blue-400">education</span></span>
-  </Cell>
-
-  <Cell kind="output" count={4} attached>
-    <article class="not-prose flex items-start gap-3 sm:gap-4 rounded-lg border border-parchment-border dark:border-ember-border bg-parchment-50 dark:bg-ember-900 p-4 sm:p-5">
-      <LogoAvatar domain={education.schoolDomain} logoUrl={education.logoUrl} name={education.school} size={44} />
-      <div class="min-w-0 flex-1">
-        <div class="flex items-start justify-between gap-2 flex-wrap">
-          <h3 class="font-medium text-ink-900 dark:text-ink-100 text-base sm:text-[17px] leading-snug">
-            {education.degree}
-          </h3>
-          <time class="font-mono text-[11px] sm:text-xs text-ink-500 dark:text-ink-400 whitespace-nowrap pt-1">
-            {education.start} → {education.end}
-          </time>
-        </div>
-        <div class="mt-1.5 flex flex-wrap items-center gap-x-2 text-sm text-ink-600 dark:text-ink-400">
-          <a
-            href={education.schoolUrl}
-            target="_blank"
-            rel="noopener"
-            class="font-medium text-blue-700 dark:text-blue-400 hover:underline decoration-dotted underline-offset-2"
-          >
-            {education.school}
-          </a>
-          <span class="text-ink-300 dark:text-ink-700" aria-hidden="true">·</span>
-          <span class="inline-flex items-center gap-1">
-            <Icon name="map-pin" size={12} class="text-ink-400" />
-            {education.location}
-          </span>
-        </div>
-      </div>
-    </article>
-  </Cell>
+  <Contact count={5} />
 </Layout>
+
+<style>
+  /* Same arrangement as the homepage hero: small photo beside the title on a phone, larger on the right from 768px. */
+  .about-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "photo   title"
+      "bio     bio"
+      "actions actions";
+    column-gap: 0.875rem;
+    align-items: center;
+  }
+  .about-photo { grid-area: photo; }
+  .about-title { grid-area: title; }
+  .about-bio { grid-area: bio; margin-top: 1.125rem; }
+  .about-actions { grid-area: actions; margin-top: 1.375rem; }
+
+  @media (min-width: 768px) {
+    .about-head {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "title   photo"
+        "bio     photo"
+        "actions actions";
+      column-gap: 3rem;
+      align-items: start;
+    }
+    .about-bio { margin-top: 1.25rem; }
+    .about-actions { margin-top: 1.75rem; }
+  }
+</style>

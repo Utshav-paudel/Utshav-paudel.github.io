@@ -1,0 +1,66 @@
+---
+/**
+ * The structured symptom interview in MeroDaktar, one turn at a time.
+ * Source: app/services/report_service.py and app/services/medgemma_service.py
+ * (thresholds and limits are the constants in that code).
+ */
+import { box, boxAccent, title, note, tag, arrow, arrowLabel, caption, figure } from "./diagram.ts";
+---
+
+<figure class={figure}>
+  <div class="mx-auto max-w-lg">
+    <div class={box}>
+      <p class={title}>Patient answers</p>
+      <p class={note}>typed, or spoken and transcribed</p>
+    </div>
+    <span class={arrow} aria-hidden="true">↓</span>
+    <div class={box}>
+      <p class={title}>Store the question and answer</p>
+      <p class={note}>in Redis, with an embedding of the pair</p>
+    </div>
+    <span class={arrow} aria-hidden="true">↓</span>
+    <div class={boxAccent}>
+      <p class={title}>Write the next question</p>
+      <p class={note}>MedGemma-Nepali first. If its endpoint is not set up, fails or returns nothing, gpt-4o-mini.</p>
+    </div>
+    <span class={arrow} aria-hidden="true">↓</span>
+    <div class={box}>
+      <p class={title}>Repeat check</p>
+      <p class={note}>cosine similarity against every question already asked in this session</p>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <span class={arrow} aria-hidden="true">↓</span>
+        <div class={`${box} h-[calc(100%-2rem)]`}>
+          <p class={tag}>Under 0.80</p>
+          <p class={`${title} mt-1`}>Ask it</p>
+          <p class={note}>and wait for the next answer</p>
+        </div>
+      </div>
+      <div>
+        <span class={arrow} aria-hidden="true">↓</span>
+        <div class={`${box} h-[calc(100%-2rem)]`}>
+          <p class={tag}>0.80 or more</p>
+          <p class={`${title} mt-1`}>Write it again</p>
+          <p class={note}>up to 3 tries, temperature up 0.1 each time</p>
+        </div>
+      </div>
+    </div>
+    <span class={arrow} aria-hidden="true">↓</span>
+    <span class={arrowLabel}>
+      loop until 15 questions, or the patient asks to stop after at least 3, or the model says it has enough
+    </span>
+    <div class={box}>
+      <p class={title}>Preliminary report</p>
+      <p class={note}>symptoms, a five-section summary, a severity level, a suggested specialty</p>
+    </div>
+    <span class={arrow} aria-hidden="true">↓</span>
+    <div class={`${box} border-dashed`}>
+      <p class={title}>Encounter in the health record</p>
+      <p class={note}>the doctor's notes are left blank for the doctor</p>
+    </div>
+  </div>
+  <figcaption class={caption}>
+    One question at a time, with a guard against asking the same thing twice.
+  </figcaption>
+</figure>

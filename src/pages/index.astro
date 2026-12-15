@@ -1,172 +1,162 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import Cell from "../components/Cell.astro";
-import Icon from "../components/Icon.astro";
+import Avatar from "../components/Avatar.astro";
+import Contact from "../components/Contact.astro";
+import ContactActions from "../components/ContactActions.astro";
 import ExperienceCard from "../components/ExperienceCard.astro";
 import ProjectCard from "../components/ProjectCard.astro";
+import ResultCard from "../components/ResultCard.astro";
+import Section from "../components/Section.astro";
 import { site } from "../data/site.ts";
 import { experience } from "../data/experience.ts";
 import { projects } from "../data/projects.ts";
+import { results } from "../data/results.ts";
 import { listPosts } from "../lib/blog.ts";
+import { listStudies } from "../lib/work.ts";
 
 const posts = await listPosts(3);
+const publishedStudies = new Set((await listStudies()).map((s) => s.slug));
+const studyHref = (slug?: string) =>
+  slug && publishedStudies.has(slug) ? `/work/${slug}/` : undefined;
+
+// Cell numbers for the In [n]: prompts. Writing only exists once a post is published.
+const hasWriting = posts.length > 0;
+const cell = {
+  results: 1,
+  projects: 2,
+  experience: 3,
+  writing: 4,
+  contact: hasWriting ? 5 : 4,
+};
 ---
 
 <Layout filename="home.ipynb">
-  {/* ---- Hero: clean, no In/Out dance, just content ---- */}
-  <div class="px-4 sm:px-10 py-10 sm:py-14 border-b border-parchment-border dark:border-ember-border">
-    <div class="flex flex-col sm:flex-row items-start gap-6 sm:gap-8">
-      <img
-        src={site.avatarUrl}
-        alt={site.name}
-        width="120"
-        height="120"
-        loading="eager"
-        class="rounded-full object-cover object-right ring-1 ring-ink-200 dark:ring-ink-800 shrink-0"
-      />
-      <div class="min-w-0 flex-1">
-        <p class="font-mono text-xs text-ink-500 dark:text-ink-400 mb-2 flex items-center gap-1.5">
-          <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-          available for interesting problems
-        </p>
-        <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight text-ink-900 dark:text-ink-100">
-          Hi, I'm {site.name.split(" ")[0]}.
-        </h1>
-        <p class="mt-3 text-[16px] sm:text-lg text-ink-700 dark:text-ink-300 leading-[1.55] sm:leading-relaxed max-w-2xl">
-          AI Engineer at <a href="https://www.medforce-ai.com/" target="_blank" rel="noopener" class="text-blue-600 dark:text-blue-400 hover:underline decoration-dotted underline-offset-2">MedForce AI</a>. I build production LLM systems for clinical workflows. Currently focused on evaluation and reliability of medical AI.
-        </p>
-        <p class="mt-1.5 sm:mt-2 text-sm text-ink-500 dark:text-ink-400 max-w-2xl">
-          Based in Kathmandu.
-        </p>
-
-        <div class="mt-6 flex flex-wrap gap-2">
-          <a
-            href={`mailto:${site.email}`}
-            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-ink-900 dark:bg-ink-100 text-ink-50 dark:text-ink-900 text-sm font-medium hover:opacity-90 transition-opacity"
-          >
-            <Icon name="mail" size={15} />
-            Get in touch
-          </a>
-          <a
-            href="/cv.pdf"
-            download="utshav-paudel-cv.pdf"
-            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-md border border-ink-300 dark:border-ink-700 text-sm font-medium hover:border-ink-500 dark:hover:border-ink-400 transition-colors"
-          >
-            <Icon name="download" size={15} />
-            Download CV
-          </a>
-          <a
-            href={`https://github.com/${site.github}`}
-            target="_blank"
-            rel="noopener"
-            aria-label="GitHub"
-            class="inline-flex items-center justify-center w-9 h-9 rounded-md border border-ink-300 dark:border-ink-700 hover:border-ink-500 dark:hover:border-ink-400 transition-colors"
-          >
-            <Icon name="github" size={16} />
-          </a>
-          <a
-            href={`https://linkedin.com/in/${site.linkedin}`}
-            target="_blank"
-            rel="noopener"
-            aria-label="LinkedIn"
-            class="inline-flex items-center justify-center w-9 h-9 rounded-md border border-ink-300 dark:border-ink-700 hover:border-ink-500 dark:hover:border-ink-400 transition-colors"
-          >
-            <Icon name="linkedin" size={16} />
-          </a>
-          <a
-            href="/rss.xml"
-            aria-label="RSS feed"
-            class="inline-flex items-center justify-center w-9 h-9 rounded-md border border-ink-300 dark:border-ink-700 hover:border-ink-500 dark:hover:border-ink-400 transition-colors"
-          >
-            <Icon name="rss" size={15} />
-          </a>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  {/* ---- Section: Experience ---- */}
-  <Cell kind="markdown" count={null}>
-    <div class="flex items-center gap-2 text-ink-700 dark:text-ink-300">
-      <Icon name="briefcase" size={16} class="text-ink-500" />
-      <h2 class="text-base font-medium tracking-tight">Experience</h2>
-    </div>
-  </Cell>
-
-  <Cell kind="code" count={1}>
-    <span>experience.<span class="text-blue-600 dark:text-blue-400">list</span>()</span>
-  </Cell>
-
-  <Cell kind="output" count={1} attached>
-    <div class="not-prose space-y-3">
-      {experience.slice(0, 3).map((job) => <ExperienceCard job={job} />)}
-    </div>
-    <p class="font-mono text-[11px] text-ink-500 dark:text-ink-400 mt-4 not-prose flex items-center gap-1">
-      <a href="/about/" class="text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1">
-        full timeline <Icon name="arrow-right" size={12} />
-      </a>
+  {/* ---- First screen: who, what, status, and how to reach him ---- */}
+  <header class="hero sheet-pad pb-6 pt-4 sm:pb-11 sm:pt-10 lg:pt-12">
+    {/* Sans on a phone so it fits on two lines beside the photo, mono from 768px. */}
+    <p class="hero-status flex items-start gap-2 text-[13px] leading-[1.4] text-ink-700 dark:text-ink-300 md:gap-2.5 md:font-mono md:leading-5">
+      <span class="mt-[0.45em] inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-ink-400 dark:bg-ink-500" aria-hidden="true"></span>
+      {site.status}
     </p>
-  </Cell>
 
-  {/* ---- Section: Projects ---- */}
-  <Cell kind="markdown" count={null}>
-    <div class="flex items-center gap-2 text-ink-700 dark:text-ink-300">
-      <Icon name="code" size={16} class="text-ink-500" />
-      <h2 class="text-base font-medium tracking-tight">Projects</h2>
+    <div class="hero-photo">
+      <Avatar class="w-16 md:w-40 lg:w-44" size={176} />
     </div>
-  </Cell>
 
-  <Cell kind="code" count={2}>
-    <span>projects.<span class="text-blue-600 dark:text-blue-400">featured</span>()</span>
-  </Cell>
+    <h1 class="hero-name text-[1.75rem] font-semibold leading-[1.08] tracking-[-0.03em] text-ink-900 dark:text-ink-50 sm:text-4xl md:text-5xl lg:text-[3.5rem]">
+      {site.name}
+    </h1>
 
-  <Cell kind="output" count={2} attached>
-    <div class="not-prose grid sm:grid-cols-2 gap-3">
+    <p class="hero-statement font-editorial text-[1.4375rem] leading-[1.28] text-ink-900 dark:text-ink-100 md:text-[1.75rem] lg:text-[2rem] lg:leading-[1.22]">
+      I build production LLM systems for clinical workflows.
+    </p>
+
+    <p class="hero-support max-w-[34rem] text-[15px] leading-[1.6] text-ink-600 dark:text-ink-400 md:text-base">
+      AI Engineer at <a href="https://www.medforce-ai.com/" target="_blank" rel="noopener" class="link">MedForce AI</a>.
+      Currently focused on evaluation and reliability of medical AI. Based in Kathmandu (UTC+5:45).
+    </p>
+
+    <div class="hero-actions">
+      <ContactActions />
+    </div>
+  </header>
+
+  {/* ---- Proof first: one number per result, in a single output panel ---- */}
+  <Section title="Selected results" count={cell.results}>
+    <div class="grid overflow-hidden rounded-lg border border-parchment-border bg-parchment-50 divide-y divide-parchment-border dark:border-ember-border dark:bg-ember-900 dark:divide-ember-border lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+      {results.map((r) => <ResultCard result={r} caseStudyHref={studyHref(r.caseStudy)} />)}
+    </div>
+  </Section>
+
+  <Section title="Public projects" count={cell.projects}>
+    <div class="not-prose grid gap-4 sm:grid-cols-2">
       {projects.map((p) => <ProjectCard project={p} />)}
     </div>
-  </Cell>
+  </Section>
 
-  {/* ---- Section: Writing ---- */}
-  <Cell kind="markdown" count={null}>
-    <div class="flex items-center gap-2 text-ink-700 dark:text-ink-300">
-      <Icon name="pen" size={16} class="text-ink-500" />
-      <h2 class="text-base font-medium tracking-tight">Writing</h2>
+  <Section title="Experience" count={cell.experience}>
+    <div>
+      {experience.map((job) => <ExperienceCard job={job} limit={2} />)}
     </div>
-  </Cell>
+    <p class="mt-7 text-[15px] leading-relaxed text-ink-600 dark:text-ink-400">
+      Skills, education and public models are on the <a href="/about/" class="link">about page</a>.
+    </p>
+  </Section>
 
-  <Cell kind="code" count={3}>
-    <span>posts.<span class="text-blue-600 dark:text-blue-400">recent</span>(n=<span class="text-amber-600 dark:text-amber-400">3</span>)</span>
-  </Cell>
-
-  <Cell kind="output" count={3} attached>
-    {posts.length === 0 ? (
-      <p class="text-ink-500 italic font-mono text-sm">[]  # warming up the kernel...</p>
-    ) : (
-      <ul class="not-prose space-y-3">
-        {posts.map((post) => (
-          <li>
-            <a
-              href={`/blog/${post.slug}/`}
-              class="group block rounded-lg border border-parchment-border dark:border-ember-border bg-parchment-50 dark:bg-ember-900 p-4 hover:border-parchment-200 dark:hover:border-ember-700 transition-colors"
-            >
-              <div class="flex items-baseline justify-between gap-3">
-                <h3 class="font-sans text-base font-medium text-ink-900 dark:text-ink-100 group-hover:underline decoration-dotted">
-                  {post.title}
+  {/* Rendered only when a post is published: an empty list on the homepage reads worse than no list. */}
+  {
+    hasWriting && (
+      <Section title="Writing" count={cell.writing}>
+        <ul class="not-prose divide-y divide-parchment-border dark:divide-ember-border">
+          {posts.map((post) => (
+            <li class="py-5 first:pt-0">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h3 class="text-[17px] font-semibold leading-snug text-ink-900 dark:text-ink-100">
+                  <a href={`/blog/${post.slug}/`} class="relative underline-offset-4 after:absolute after:-inset-y-3 after:inset-x-0 after:content-[''] hover:underline">
+                    {post.title}
+                  </a>
                 </h3>
-                <time class="font-mono text-xs text-ink-500 shrink-0" datetime={post.isoDate}>
+                <time class="shrink-0 font-mono text-[13px] text-ink-600 dark:text-ink-400" datetime={post.isoDate}>
                   {post.date}
                 </time>
               </div>
-              <p class="font-editorial text-[15.5px] leading-[1.55] text-ink-700 dark:text-ink-300 mt-1.5 line-clamp-2">{post.brief}</p>
-            </a>
-          </li>
-        ))}
-      </ul>
-    )}
-    <p class="font-mono text-[11px] text-ink-500 dark:text-ink-400 mt-4 not-prose flex items-center gap-1">
-      <a href="/blog/" class="text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1">
-        all posts <Icon name="arrow-right" size={12} />
-      </a>
-    </p>
-  </Cell>
+              <p class="mt-1.5 max-w-[40rem] font-editorial text-base leading-[1.55] text-ink-700 dark:text-ink-300">
+                {post.brief}
+              </p>
+            </li>
+          ))}
+        </ul>
+        <p class="mt-2 text-[15px]">
+          <a href="/blog/" class="link-row">All posts</a>
+        </p>
+      </Section>
+    )
+  }
+
+  <Contact count={cell.contact} />
 </Layout>
+
+<style>
+  /*
+   * Hero layout. One set of elements, two arrangements.
+   * Phone: the photo is a small square with the name and status beside it,
+   * which keeps the hero short enough for the first result to show on the
+   * first screen. From 768px: the status sits above the name and the photo
+   * is a larger square in its own column on the right.
+   */
+  .hero {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "photo     name"
+      "photo     status"
+      "statement statement"
+      "support   support"
+      "actions   actions";
+    column-gap: 0.875rem;
+    align-items: start;
+  }
+  .hero-photo { grid-area: photo; }
+  .hero-name { grid-area: name; }
+  .hero-status { grid-area: status; margin-top: 0.375rem; }
+  .hero-statement { grid-area: statement; margin-top: 1rem; }
+  .hero-support { grid-area: support; margin-top: 0.5rem; }
+  .hero-actions { grid-area: actions; margin-top: 1.125rem; }
+
+  @media (min-width: 768px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "status    photo"
+        "name      photo"
+        "statement photo"
+        "support   photo"
+        "actions   actions";
+      column-gap: 3rem;
+    }
+    .hero-status { margin-top: 0; margin-bottom: 1.5rem; }
+    .hero-statement { margin-top: 1rem; }
+    .hero-support { margin-top: 0.875rem; }
+    .hero-actions { margin-top: 1.75rem; }
+  }
+</style>

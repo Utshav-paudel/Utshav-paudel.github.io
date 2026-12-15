@@ -6,18 +6,9 @@ interface Props {
 }
 
 const { skill } = Astro.props;
-const iconUrl = skill.devicon
-  ? `https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/${skill.devicon}.svg`
-  : null;
 ---
 
-<span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-parchment-border dark:border-ember-border bg-parchment-50 dark:bg-ember-900 text-[13px] text-ink-800 dark:text-ink-200">
-  {
-    iconUrl ? (
-      <img src={iconUrl} alt="" width="14" height="14" loading="lazy" class="shrink-0" />
-    ) : (
-      <span class="w-1.5 h-1.5 rounded-full bg-ink-400 dark:bg-ink-600 shrink-0" aria-hidden="true" />
-    )
-  }
-  <span>{skill.name}</span>
-</span>
+{/* Plain text tag. No logo: only some skills have one, and each was a request to another host. */}
+<li class="rounded-md border border-parchment-border bg-parchment-50 px-2.5 py-1 text-sm text-ink-800 dark:border-ember-border dark:bg-ember-900 dark:text-ink-200">
+  {skill.name}
+</li>

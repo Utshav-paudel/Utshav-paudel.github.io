@@ -6,6 +6,11 @@
   html {
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* Stop phones from inflating text in landscape. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* Anchored headings land below the sticky toolbar. */
+    scroll-padding-top: 4.5rem;
   }
 
   :root {
@@ -36,6 +41,27 @@
     background-image:
       linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
       linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  }
+
+  /* One visible keyboard focus style for every link and control. */
+  :focus-visible {
+    outline: 2px solid theme("colors.blue.600");
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  .dark :focus-visible {
+    outline-color: theme("colors.blue.400");
+  }
+
+  ::selection {
+    background: theme("colors.parchment.200");
+    color: theme("colors.ink.900");
+  }
+
+  .dark ::selection {
+    background: theme("colors.ember.border");
+    color: theme("colors.ink.50");
   }
 }
 
@@ -76,5 +102,61 @@
   /* Smooth theme transition */
   body, .cell, .cell-counter, .toolbar {
     transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+  }
+
+  /*
+   * Horizontal padding of the notebook sheet. From the lg breakpoint the left
+   * side widens into the notebook margin, where the In [n]: prompts hang. The
+   * 6.75rem matches where Cell.astro starts its content column.
+   */
+  .sheet-pad {
+    @apply px-4 sm:px-8 lg:pl-[6.75rem] lg:pr-10;
+  }
+
+  /*
+   * Two-column row used inside sections: a narrow rail for dates or labels,
+   * then the content. One column on a phone. Every section uses the same rail
+   * width so the content columns line up down the page.
+   */
+  .rail-grid {
+    @apply grid gap-x-8 md:grid-cols-[11.5rem_minmax(0,1fr)];
+  }
+
+  /* In [n]: prompt beside a section heading. */
+  .cell-prompt {
+    @apply font-mono text-xs select-none whitespace-nowrap text-blue-700 dark:text-blue-400;
+  }
+
+  /* Buttons. 44px tall at least, so they are easy to hit on a phone. */
+  .btn {
+    @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-md px-4 text-[15px] font-medium leading-none transition-colors;
+  }
+
+  .btn-primary {
+    @apply bg-ink-900 text-ink-50 hover:bg-ink-700 dark:bg-ink-100 dark:text-ink-900 dark:hover:bg-white;
+  }
+
+  .btn-secondary {
+    @apply border border-ink-300 text-ink-900 hover:border-ink-500 hover:bg-parchment-50 dark:border-ink-700 dark:text-ink-100 dark:hover:border-ink-400 dark:hover:bg-ember-900;
+  }
+
+  /* Text links. Underlined, so colour is never the only cue. */
+  .link {
+    @apply text-blue-700 underline decoration-blue-700/35 decoration-1 underline-offset-[3px] hover:decoration-blue-700 dark:text-blue-400 dark:decoration-blue-400/40 dark:hover:decoration-blue-400;
+  }
+
+  /* A standalone link with an icon. Padded to a 44px touch target. */
+  .link-row {
+    @apply inline-flex min-h-[2.75rem] items-center gap-1.5 text-[15px] font-medium text-ink-800 underline decoration-ink-300 decoration-1 underline-offset-4 hover:decoration-ink-700 dark:text-ink-200 dark:decoration-ink-700 dark:hover:decoration-ink-300;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }

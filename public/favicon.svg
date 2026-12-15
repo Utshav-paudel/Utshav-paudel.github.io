@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- "u_" monogram. The letters are outlines (Geist Mono SemiBold), not text,
+       so the icon looks the same on every system and needs no font. -->
   <rect width="32" height="32" rx="6" fill="#ffffff"/>
-  <text x="16" y="22" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#1c1917">u</text>
-  <text x="22" y="22" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#1c1917">_</text>
+  <path fill="#1c1917" d="M9.2 20.29Q7.74 20.29 6.89 19.31Q6.04 18.33 6.04 16.52V9.91H8.29V15.94Q8.29 17.21 8.72 17.79Q9.15 18.36 10.02 18.36Q10.93 18.36 11.51 17.71Q12.1 17.06 12.1 15.86V9.91H14.35V20.06H12.26L12.22 17.27L12.5 17.37Q12.26 18.76 11.4 19.52Q10.54 20.29 9.2 20.29ZM17.3 22.09V20.06H25.96V22.09Z"/>
 </svg>

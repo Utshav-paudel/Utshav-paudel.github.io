@@ -1,0 +1,40 @@
+---
+/**
+ * Profile photo in a fixed square frame.
+ *
+ * The frame sets the size and the shape, never the picture: whatever aspect
+ * ratio public/avatar.jpg has, it is cropped to fill the square
+ * (object-fit: cover) and nothing around it moves while it loads.
+ * The file and its alt text come from src/data/site.ts.
+ */
+import { site } from "../data/site.ts";
+
+interface Props {
+  /** Width classes for the frame, e.g. "w-16 md:w-44". The height follows. */
+  class?: string;
+  /** Largest width the frame reaches, in CSS pixels. Sets the img width and height attributes. */
+  size?: number;
+  /** Load straight away. True for a photo on the first screen. */
+  eager?: boolean;
+}
+
+const { class: className = "w-16", size = 176, eager = true } = Astro.props;
+---
+
+<span
+  class:list={[
+    "relative block aspect-square shrink-0 overflow-hidden rounded-xl bg-parchment-100 ring-1 ring-parchment-border dark:bg-ember-800 dark:ring-ember-border",
+    className,
+  ]}
+>
+  <img
+    src={site.avatarUrl}
+    alt={site.avatarAlt}
+    width={size}
+    height={size}
+    loading={eager ? "eager" : "lazy"}
+    decoding="async"
+    class="absolute inset-0 h-full w-full object-cover"
+    style={`object-position: ${site.avatarPosition};`}
+  />
+</span>

@@ -1,0 +1,80 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import Cell from "../../components/Cell.astro";
+import { listStudies } from "../../lib/work.ts";
+import { site } from "../../data/site.ts";
+
+export async function getStaticPaths() {
+  const studies = await listStudies();
+  return studies.map((entry) => ({
+    params: { slug: entry.slug },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const study = entry.data;
+const { Content } = await entry.render();
+const byline = [study.role, study.org, study.period].filter(Boolean).join(" · ");
+---
+
+<Layout
+  filename={`${entry.slug}.ipynb`}
+  title={`${study.title} · ${site.name}`}
+  description={study.summary}
+>
+  <Cell kind="markdown" count={null}>
+    <div class="font-mono text-[11px] text-ink-500 dark:text-ink-400">
+      <a href="/work/" class="hover:underline">../work</a> / {entry.slug}.ipynb
+    </div>
+    <h1 class="mt-3 text-3xl sm:text-4xl font-medium tracking-tight text-ink-900 dark:text-ink-100 leading-tight">
+      {study.title}
+    </h1>
+    <p class="mt-3 font-editorial text-ink-700 dark:text-ink-300 text-[17px] sm:text-[18px] leading-[1.55]">
+      {study.summary}
+    </p>
+    <p class="mt-4 font-mono text-xs text-ink-500">{byline}</p>
+    {entry.data.draft && (
+      <p class="mt-4 inline-block rounded-md border border-amber-400 bg-amber-50 dark:bg-amber-950/40 px-3 py-1.5 font-mono text-xs text-amber-800 dark:text-amber-300">
+        Draft preview. This page is not on the live site.
+      </p>
+    )}
+  </Cell>
+
+  {study.metrics.length > 0 && (
+    <Cell kind="output" count={null} attached>
+      <dl class="not-prose font-sans grid grid-cols-3 gap-3">
+        {study.metrics.map((m) => (
+          <div class="rounded-lg border border-parchment-border dark:border-ember-border bg-parchment-50 dark:bg-ember-900 px-3 py-3 sm:px-4">
+            <dd class="font-mono text-xl sm:text-2xl font-medium tracking-tight text-ink-900 dark:text-ink-100 leading-none">{m.value}</dd>
+            <dt class="mt-1.5 font-mono text-[10.5px] uppercase tracking-wider text-ink-500 dark:text-ink-400">{m.label}</dt>
+          </div>
+        ))}
+      </dl>
+    </Cell>
+  )}
+
+  <Cell kind="markdown" count={null}>
+    <div
+      class="prose prose-ink dark:prose-invert max-w-none font-editorial
+             prose-headings:font-sans prose-headings:font-semibold prose-headings:tracking-tight
+             prose-h2:mt-10 prose-h2:mb-3 prose-h2:text-2xl
+             prose-h3:mt-8 prose-h3:mb-2 prose-h3:text-xl
+             prose-p:text-[17px] prose-p:leading-[1.7] prose-p:text-ink-800 dark:prose-p:text-ink-200
+             prose-a:text-blue-700 dark:prose-a:text-blue-400 prose-a:no-underline hover:prose-a:underline prose-a:decoration-dotted prose-a:font-medium
+             prose-strong:text-ink-900 dark:prose-strong:text-ink-100 prose-strong:font-semibold
+             prose-li:text-[17px] prose-li:leading-[1.7] prose-li:text-ink-800 dark:prose-li:text-ink-200
+             prose-table:font-sans prose-th:text-left prose-td:align-top
+             prose-code:font-mono prose-code:before:content-none prose-code:after:content-none"
+    >
+      <Content />
+    </div>
+  </Cell>
+
+  <Cell kind="code" count={null}>
+    <span class="text-ink-400"># end of notebook</span><br />
+    <span>
+      <a href="/work/" class="text-blue-600 dark:text-blue-400 hover:underline">work.all()</a>
+    </span>
+  </Cell>
+</Layout>
