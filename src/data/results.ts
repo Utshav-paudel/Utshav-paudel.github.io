@@ -19,10 +19,10 @@ export type Result = {
 
 export const results: Result[] = [
   {
-    metric: "97.8%",
-    label: "on a benchmark of hard clinical questions",
-    title: "Hybrid RAG for clinical Q&A",
-    body: "Multi-hop reasoning with context caching. A prototype is in testing with EASL members.",
+    metric: "97.6%",
+    label: "mean of 7 runs on 100 EASL-written questions",
+    title: "Clinical guidelines assistant, in beta with EASL",
+    body: "Against 87 to 92% for basic RAG on the same 30 guidelines and 80 to 83% for frontier models without them. Same strict LLM judge for every system.",
     context: "MedForce AI · 2025 to now",
   },
   {

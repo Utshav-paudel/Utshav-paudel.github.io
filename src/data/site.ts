@@ -32,7 +32,7 @@ export const site = {
    * face is off to one side, move x toward it, for example "75% 40%".
    */
   avatarPosition: "50% 30%",
-  bio: "AI Engineer building production LLM systems for clinical workflows. Currently at MedForce AI, working on an NHS pilot for clinical automation: agent architecture, clinical RAG, and domain-tuned models for hepatology. Focused on evaluation and reliability of medical AI. Previously built clinical RAG and computer-vision systems at Digital-Dandelion (London) and worked on Nepali-language NLP at Omdena. Based in Kathmandu.",
+  bio: "AI Engineer building production LLM systems for clinical workflows. Currently at MedForce AI, where I built a clinical guidelines assistant now in beta with EASL members, and the evaluation harness behind it. Focused on evaluation and reliability of medical AI. Previously built clinical RAG and computer-vision systems at Digital-Dandelion (London) and worked on Nepali-language NLP at Omdena. Based in Kathmandu.",
 
   /**
    * Cloudflare Web Analytics beacon token.

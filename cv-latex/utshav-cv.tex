@@ -74,12 +74,12 @@
 
 \role{MedForce AI}{London, UK (Remote)}{AI Engineer}{Jun. 2025 -- Present}
 \begin{bullets}
-  \item Designed the agent architecture and clinical RAG pipeline for a clinical-automation platform deployed in an NHS pilot, built for clinician documentation and decision support.
-  \item Built a hybrid RAG system for clinical Q\&A with multi-hop reasoning and context caching. It scored 97.8\% on a benchmark of hard clinical questions, and a prototype is in testing with EASL members.
-  \item Built clinical evaluation harnesses covering factuality, citation grounding, and hallucination rate.
+  \item Shipped a clinical guidelines assistant, in beta with EASL members on easl.eu since Sep.\ 2026. It answers only from 30 EASL guidelines, and every citation link is machine-checked.
+  \item Scored 97.6\% (mean of 7 runs) on 100 EASL-written questions, vs.\ 87--92\% for basic RAG on the same guidelines and 80--83\% for GPT-5, Claude Opus 4.7 and Gemini 3.1 Pro without them (same LLM judge).
+  \item Built the evaluation harness: a 343-question benchmark (200 written by EASL), a strict rubric, repeat runs and corrected significance tests. 1 of 292 graded answers had an unsupported claim.
+  \item Cut p95 latency 40\% (125~s to 75~s) and cost 20\% on a 192-question benchmark with no accuracy loss, then reinvested the savings in citation checks at about \$0.03 per answer.
   \item Fine-tuned domain-specific LLMs (Mixtral 8x22B, Llama~3, Command~R family) on curated hepatology cases for medical reasoning and structured documentation.
   \item Built a synthetic patient generator for a rare liver disease that keeps imaging, biopsy, labs, and clinical notes consistent across each patient's timeline; refined it over several review sessions with a hepatologist.
-  \item Cut inference cost and latency for real-time clinical use through prompt caching, a semantic response cache, request batching, and quantization; built monitoring for latency, drift, and hallucination signals.
 \end{bullets}
 
 \role{Digital-Dandelion}{London, UK (Remote)}{AI Engineer}{Feb. 2024 -- Jun. 2025}

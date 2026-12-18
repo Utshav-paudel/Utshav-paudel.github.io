@@ -32,12 +32,12 @@ export const experience: Experience[] = [
     end: "Present",
     current: true,
     bullets: [
-      "Designed the agent architecture and clinical RAG pipeline for a clinical-automation platform deployed in an NHS pilot, built for clinician documentation and decision support.",
-      "Built a hybrid RAG system for clinical Q&A with multi-hop reasoning and context caching. It scored 97.8% on a benchmark of hard clinical questions, and a prototype is in testing with EASL members.",
-      "Built clinical evaluation harnesses covering factuality, citation grounding, and hallucination rate.",
+      "Built and shipped a clinical guidelines assistant, in beta with EASL members on easl.eu since September 2026. It answers only from 30 EASL guidelines and links key statements to the guideline's own sentence and page, with every link machine-checked.",
+      "Scored 97.6% (mean of 7 runs) on 100 EASL-written hepatology questions, against 87 to 92% for basic RAG over the same guidelines and 80 to 83% for GPT-5, Claude Opus 4.7 and Gemini 3.1 Pro without them. Same strict LLM judge for every system; p ≤ 0.0001 against each plain model.",
+      "Built the evaluation harness: a 343-question benchmark (200 questions written by EASL), a strict rubric where a wrong dose, a dropped contraindication or an unsupported citation fails the answer, repeat runs, and significance tests corrected for multiple comparisons. 1 of 292 graded answers contained an unsupported claim.",
+      "On a 192-question benchmark, cut p95 latency 40% (125 s to 75 s) and cost per answer 20% with no loss in accuracy, then spent the savings on machine-checked citation links, keeping cost near $0.03 per answer.",
       "Fine-tuned domain-specific LLMs (Mixtral 8x22B, Llama 3, Command R family) on curated hepatology cases for medical reasoning and structured documentation.",
       "Built a synthetic patient generator for a rare liver disease that keeps imaging, biopsy, labs, and clinical notes consistent across each patient's timeline; refined it over several review sessions with a hepatologist.",
-      "Cut inference cost and latency for real-time clinical use through prompt caching, a semantic response cache, request batching, and quantization; built monitoring for latency, drift, and hallucination signals.",
     ],
   },
   {
