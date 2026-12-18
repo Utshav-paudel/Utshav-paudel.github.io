@@ -1,0 +1,26 @@
+# Board
+
+Status values: `todo` · `doing` · `blocked` · `done`.
+
+## clinical-rag-eval
+
+| # | Task | Owner | Status | Done when |
+| --- | --- | --- | --- | --- |
+| R0 | Decide which account to build on (see the spec's work account warning) | Utshav | todo | Decision written in a note |
+| R0b | Create empty public repo `Utshav-paudel/clinical-rag-eval` | Utshav | todo | Repo exists |
+| R1 | Scaffold + corpus | Builder | todo | `make corpus` and `make index` work |
+| R2 | Eval set drafted | Builder | todo | 80 candidate questions with pages |
+| R2b | Check every question against its page | Utshav | todo | Test file frozen and hashed |
+| R3 | Baselines B0, B1 on dev | Builder | todo | Dev metrics in a run folder |
+| R4 | Hand-grade 40 answers | Utshav | todo | `data/human_grades.jsonl` complete; kappa reported |
+| R5 | S1 and S2 on dev | Builder | todo | Both run; tuned on dev only |
+| R6 | Test run + README results | Builder | todo | `RESULTS.md` updated here |
+| R7 | CI + demo | Builder | todo | Green badge; Space or video link |
+| R8 | Project page, blog post, CV update | Manager | todo | Live on the site |
+
+## Portfolio site
+
+| # | Task | Owner | Status | Done when |
+| --- | --- | --- | --- | --- |
+| P1 | Delete the stale branch `claude/portfolio-fixes-day1` (superseded by the rebuild on main) | Utshav or Manager | todo | Branch gone |
+| P2 | Manager permission for the MedForce case study | Utshav | todo | Answer in chat (not here) |
