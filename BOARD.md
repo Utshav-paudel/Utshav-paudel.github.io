@@ -6,7 +6,7 @@ Status values: `todo` · `doing` · `blocked` · `done`.
 
 | # | Task | Owner | Status | Done when |
 | --- | --- | --- | --- | --- |
-| R0 | Decide which account to build on (see the spec's work account warning) | Utshav | doing (asking work, 2026-12-18) | Decision written in a note |
+| R0 | Decide which account to build on | Utshav | done (work account, 2026-12-18) | Decision recorded in the spec |
 | R0b | Create empty public repo `Utshav-paudel/clinical-rag-eval` | Utshav | todo | Repo exists |
 | R1 | Scaffold + corpus | Builder | todo | `make corpus` and `make index` work |
 | R2 | Eval set drafted | Builder | todo | 80 candidate questions with pages |

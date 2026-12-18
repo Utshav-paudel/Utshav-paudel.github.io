@@ -1,6 +1,6 @@
 # clinical-rag-eval: build spec
 
-Status: ready to build · Owner: Builder · Spec owner: Manager · Written 2026-12-18
+Status: building on Utshav's work account · Owner: Builder · Spec owner: Manager · Written 2026-12-18
 
 ## What this project is for
 
@@ -22,7 +22,7 @@ It also doubles as a live demo for the "clinical LLM evaluation audit" consultin
 - Don't use the EASL guidelines (they were the corpus at Digital-Dandelion). Use the WHO corpus below.
 - Write every eval question fresh from the public PDFs.
 
-**Work account warning.** You plan to build this with your work account. Many employment contracts say that work done with company tools or accounts belongs to the company. If MedForce pays for that Max plan, building your public portfolio on it could hand them a claim to this repo, which defeats the point. Check your contract or ask your manager, or use a personal account. This isn't legal advice.
+**Account.** Utshav chose to build this on his work account (decided 2026-12-18). Keep the repo under his personal GitHub, build it outside work hours, and keep it fully separate from any work repo.
 
 **A Max plan doesn't pay for API calls.** A subscription plan covers the chat and coding apps; this repo's own code, when it calls an LLM, needs separate API credit or a local model. That's why the default setup below runs free on local models, with API models as an option.
 
