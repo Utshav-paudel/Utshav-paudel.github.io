@@ -45,8 +45,7 @@ export const experience: Experience[] = [
     logoBg: "bg-ink-900",
     location: "London, UK · Remote",
     start: "Feb 2024",
-    end: "Present",
-    current: true,
+    end: "Jun 2025",
     bullets: [
       "Built and shipped a clinical guidelines assistant, in beta with EASL members on easl.eu. It answers only from 30 EASL guidelines and links key statements to the guideline's own sentence and page, with every link machine-checked.",
       "Scored 97.6% (mean of 7 runs) on 100 EASL-written hepatology questions, against 87 to 92% for basic RAG over the same guidelines and 80 to 83% for GPT-5, Claude Opus 4.7 and Gemini 3.1 Pro without them. Same strict LLM judge for every system; p ≤ 0.0001 against each plain model.",
