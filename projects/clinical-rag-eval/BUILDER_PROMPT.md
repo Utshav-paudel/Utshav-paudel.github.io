@@ -1,6 +1,6 @@
 # Prompt to start the Builder session
 
-Paste this into a new Claude Code session, run in an empty folder on your own machine, outside any work repo.
+Paste this into a new AI coding session, run in an empty folder on your own machine, outside any work repo.
 
 ---
 

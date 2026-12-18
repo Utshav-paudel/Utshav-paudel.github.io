@@ -18,13 +18,13 @@ It also doubles as a live demo for the "clinical LLM evaluation audit" consultin
 
 **Clean room.** This must be new work, unrelated to MedForce or Digital-Dandelion property.
 
-- Don't open, paste from, or ask Claude to recall any MedForce or Digital-Dandelion code, prompts, configs, eval questions or documents. Don't run the Builder session inside a work repo.
+- Don't open, paste from, or ask the AI assistant to recall any MedForce or Digital-Dandelion code, prompts, configs, eval questions or documents. Don't run the Builder session inside a work repo.
 - Don't use the EASL guidelines (they were the corpus at Digital-Dandelion). Use the WHO corpus below.
 - Write every eval question fresh from the public PDFs.
 
 **Work account warning.** You plan to build this with your work account. Many employment contracts say that work done with company tools or accounts belongs to the company. If MedForce pays for that Max plan, building your public portfolio on it could hand them a claim to this repo, which defeats the point. Check your contract or ask your manager, or use a personal account. This isn't legal advice.
 
-**A Max plan doesn't pay for API calls.** Max covers Claude Code and the Claude apps; this repo's own code, when it calls an LLM, needs separate API credit or a local model. That's why the default setup below runs free on local models, with API models as an option.
+**A Max plan doesn't pay for API calls.** A subscription plan covers the chat and coding apps; this repo's own code, when it calls an LLM, needs separate API credit or a local model. That's why the default setup below runs free on local models, with API models as an option.
 
 **Honesty rules.**
 
@@ -77,7 +77,7 @@ Each line of `data/questions.{dev,test}.jsonl`:
 
 How to write it:
 
-1. Claude drafts candidate questions from page ranges, 3 to 5 per section, each with a page citation.
+1. The AI assistant drafts candidate questions from page ranges, 3 to 5 per section, each with a page citation.
 2. **Utshav checks every question against its page** and fixes or deletes it. Expect to drop about a third. Budget roughly 3 hours. This step is what makes the set credible, so don't skip it.
 3. Write the questions before building any advanced system, and without looking at retrieval output, so the set isn't shaped to suit your own pipeline.
 4. Record in `data/README.md` how the set was made, who checked it, and its known weaknesses (one author, not a clinician).
@@ -100,7 +100,7 @@ Default models (all free, local, pinned in `configs/*.yaml`):
 - Embeddings: `BAAI/bge-small-en-v1.5`
 - Reranker: `BAAI/bge-reranker-base`
 - Generator: a 7B to 8B instruct model through Ollama, with the exact tag pinned
-- Optional API generator behind the same interface (for example `claude-haiku-5-5`), switched on by config and an env var. Never require it.
+- Optional hosted API generator behind the same interface, switched on by config and an env var. Never require it.
 
 Temperature 0, fixed seeds, and every response cached to `runs/<run_id>/responses.jsonl` so you never pay twice for the same call.
 

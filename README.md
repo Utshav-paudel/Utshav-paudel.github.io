@@ -1,9 +1,9 @@
 # Portfolio HQ
 
-One folder for passing work back and forth between two Claude sessions and Utshav.
+One folder for passing work back and forth between two AI assistant sessions and Utshav.
 
-- **Manager**: the Claude session that looks after the portfolio site, CV, write-ups and plan.
-- **Builder**: the Claude Code session Utshav runs to build projects (for example `clinical-rag-eval`).
+- **Manager**: the AI session that looks after the portfolio site, CV, write-ups and plan.
+- **Builder**: the AI coding session Utshav runs to build projects (for example `clinical-rag-eval`).
 - **Utshav**: decides, approves, and supplies facts only he has.
 
 This folder lives on the `hq` branch of `Utshav-paudel/utshav-paudel.github.io`. That branch holds nothing but this folder's files. It never deploys: the site only builds from `main`.
