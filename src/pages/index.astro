@@ -63,7 +63,7 @@ const cell = {
 
   {/* ---- Proof first: one number per result, in a single output panel ---- */}
   <Section title="Selected results" count={cell.results}>
-    <div class="grid overflow-hidden rounded-lg border border-parchment-border bg-parchment-50 divide-y divide-parchment-border dark:border-ember-border dark:bg-ember-900 dark:divide-ember-border lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+    <div class={`grid overflow-hidden rounded-lg border border-parchment-border bg-parchment-50 divide-y divide-parchment-border dark:border-ember-border dark:bg-ember-900 dark:divide-ember-border ${results.length === 2 ? "lg:grid-cols-2" : "lg:grid-cols-3"} lg:divide-x lg:divide-y-0`}>
       {results.map((r) => <ResultCard result={r} caseStudyHref={studyHref(r.caseStudy)} />)}
     </div>
   </Section>
