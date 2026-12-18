@@ -25,4 +25,5 @@ Status values: `todo` · `doing` · `blocked` · `done`.
 | P1 | Delete the stale branch `claude/portfolio-fixes-day1` (superseded by the rebuild on main) | Utshav or Manager | todo | Branch gone |
 | P2 | Manager permission for the MedForce case study | Utshav | todo | Answer in chat (not here) |
 | P3 | Merge `claude/medforce-real-numbers` (measured MedForce numbers; cleared 2026-12-18) | Utshav | todo | Live on the site |
-| P4 | Confirm Digital-Dandelion "97% vs 85%" source and the Mixtral/Llama/Command R fine-tuning bullet | Utshav | todo | Answer in chat |
+| P4 | Confirm Digital-Dandelion "97% vs 85%" source and the Mixtral/Llama/Command R fine-tuning bullet | Utshav | done (EASL work is Digital-Dandelion; fine-tuning confirmed) | Answer in chat |
+| P5 | Fix Digital-Dandelion end date (EASL beta and benchmarks are from Sep to Dec 2026, role says Feb 2024 to Jun 2025) | Utshav | todo | Correct dates in chat |
