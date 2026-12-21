@@ -14,7 +14,7 @@ export const site = {
   specialty: "Clinical & Healthcare AI",
   /** One-line status shown above the homepage headline. Says what you do. */
   status: "clinical LLM evaluation and RAG",
-  email: "utshav.paudel466@gmail.com",
+  email: "utshavpaudel46@gmail.com",
   github: "Utshav-paudel",
   linkedin: "utshav-paudel",
   huggingface: "Utshav",
