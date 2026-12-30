@@ -108,6 +108,7 @@
   window.GYM = {
     me: ME,
     partner: PARTNER,
+    plan: null,                            // the sealed personal plan, if this page has one
     load: () => data,
     save(obj) { data = pick(obj); dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(persist, 300); },
     status: () => status,
@@ -146,8 +147,10 @@
     const days = {}, since = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
     for (const [d, v] of Object.entries(data.days || {})) {
       if (d < since || !v) continue;
-      const sets = v.sets ? Object.values(v.sets).flat().filter((x) => x && Number(x.r) > 0).length : 0;
-      const st = v.status === "done" ? "done" : v.status === "rest" ? "rest" : sets > 0 ? "started" : v.status ? null : "logged";
+      const sets = v.sets ? Object.values(v.sets).flat().filter((x) => Number(x && typeof x === "object" ? x.r : x) > 0).length : 0;
+      const runs = v.run && Number(v.run.min) > 0;
+      const st = v.status === "done" || v.status === "floor" || v.done || v.floor ? "done"
+        : v.status === "rest" || v.rest ? "rest" : sets > 0 || runs ? "started" : null;
       if (st) days[d] = { s: v.name || "", st };
     }
     return { v: 1, user: ME.user, name: ME.name, updatedAt: new Date().toISOString(), days };
@@ -259,13 +262,21 @@
     if (window.GYM.onPartner) window.GYM.onPartner(partner);
   }
 
+  // ---------- the page's own plan, when it is personal (sealed with the same key as the log) ----------
+  async function openPlan(key) {
+    if (!D.gymPlan) return null;
+    const r = await fetch(D.gymPlan, { cache: "no-store" });
+    if (!r.ok) throw new Error("Could not load your plan. Are you online?");
+    return open(key, await r.json());          // throws on the wrong key
+  }
+
   // ---------- unlock ----------
   const isNewDevice = () => { const env = ls.json(LS.log, null); return !env || env.salt !== SALT; };
   function showSetup() {
-    const fresh = isNewDevice();
+    const fresh = isNewDevice() && !D.gymPlan;
     $("#g-pw2-wrap").hidden = !fresh;
     $("#g-pw2").required = fresh;
-    $("#g-unlock").textContent = fresh ? "Set up this device" : "Unlock";
+    $("#g-unlock").textContent = fresh || isNewDevice() ? "Set up this device" : "Unlock";
     $("#g-lead").textContent = fresh
       ? "First time on this device. Choose your password, or type the one you use on your other devices."
       : "Private. Your log is encrypted until you unlock it.";
@@ -278,6 +289,16 @@
     if (env && env.salt !== SALT) { ls.set(LS.old, JSON.stringify(env)); ls.del(LS.log); }   // from the old tracker: keep it for recovery
     const key = await deriveKey(pw, unb64(SALT));
     const mine = ls.json(LS.log, null);
+    let plan = null;
+    if (D.gymPlan) {
+      try { plan = await openPlan(key); }
+      catch (e) {
+        if (/online/.test(e.message)) throw e;
+        fails.n += 1; if (fails.n >= 3) fails.until = Date.now() + Math.min(300000, 2 ** (fails.n - 3) * 15000);
+        ls.set(LS.fails, JSON.stringify(fails));
+        throw new Error("Wrong password.");
+      }
+    }
     if (mine) {
       try { data = pick(await open(key, mine)); }
       catch {
@@ -287,7 +308,7 @@
       }
     } else {
       if (pw.length < 8) throw new Error("Use at least 8 characters.");
-      if (pw !== pw2) throw new Error("The two passwords don't match.");
+      if (!plan && pw !== pw2) throw new Error("The two passwords don't match.");
       data = pick(null);
     }
     ls.del(LS.fails);
@@ -295,6 +316,7 @@
     if (!mine) ls.set(LS.log, JSON.stringify(await seal(snapshot())));   // so this device can check the password next time
     if (keep) { await rememberKey({ key, salt: SALT, iter: ITER }); ls.set(LS.keep, "1"); }
     else { await forgetKey(); ls.del(LS.keep); }
+    window.GYM.plan = plan;
     await start();
   }
   // Reopens without the password when "stay unlocked" was ticked on this device.
@@ -306,6 +328,7 @@
       const env = ls.json(LS.log, null);
       if (!env || env.salt !== SALT) return false;
       data = pick(await open(rec.key, env));
+      window.GYM.plan = await openPlan(rec.key);
       S = { key: rec.key, pw: null };
       await start();
       return true;
