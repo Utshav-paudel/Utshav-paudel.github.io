@@ -1,14 +1,33 @@
-/* Gym: private, client-side encrypted training log.
- * Everything behind the lock (the tracker itself and the log it keeps) is AES-256-GCM
- * encrypted with a key derived from your password via PBKDF2-SHA256 (600k iterations).
- * This file is only the lock. It holds no plan, no log and no password.
- * The vault (vault.enc.json) is rebuilt with scripts/seal-gym.mjs. */
+/* Gym: private, client-side encrypted training log, one page per person.
+ *
+ * The tracker's code is public (assets/tracker.js). What is private is the log: it is
+ * AES-256-GCM encrypted with a key derived from your password (PBKDF2-SHA256, 600k
+ * iterations) before it is saved on the device or synced. No password is stored anywhere.
+ *
+ * Each page sets its person on <html>: data-gym-user, data-gym-name, data-gym-partner,
+ * data-gym-partner-name, data-gym-salt and data-gym-log-path.
+ *
+ * Optional sync goes to ONE private GitHub repository that both people use:
+ *   <log path>            your encrypted log
+ *   share/<user>.json     a small plain summary: which days you trained, and which session.
+ *                          No weights, sets or body data. Your partner's page reads it.
+ * The repository must be private: the summary is not encrypted, so your partner can read it. */
 "use strict";
 (() => {
   const ITER = 600000;
-  const PUSH_DELAY_MS = 90 * 1000; // one commit per pause in logging, not one per set
-  const LS = { log: "gym.log", old: "gym.log.old", tok: "gym.tok", cfg: "gym.cfg", fails: "gym.fails", keep: "gym.keep" };
-  const DEFAULT_CFG = { owner: "", repo: "", branch: "main", path: "gym-log.enc.json" };
+  const PUSH_DELAY_MS = 90 * 1000;          // one commit per pause in logging, not one per set
+  const PARTNER_EVERY_MS = 5 * 60 * 1000;   // refresh the partner's summary while the page is open
+  const D = document.documentElement.dataset;
+  const ME = { user: D.gymUser || "me", name: D.gymName || "Me" };
+  const PARTNER = D.gymPartner ? { user: D.gymPartner, name: D.gymPartnerName || D.gymPartner } : null;
+  const SALT = D.gymSalt;
+  // The first page used plain "gym." keys; keep them so existing devices keep their settings.
+  const P = ME.user === "utshav" ? "gym." : `gym.${ME.user}.`;
+  const LS = { log: P + "log", old: P + "log.old", tok: P + "tok", cfg: P + "cfg", fails: P + "fails", keep: P + "keep", partner: P + "partner" };
+  const IDB = ME.user === "utshav" ? "gym" : `gym-${ME.user}`;
+  const DEFAULT_CFG = { owner: "", repo: "", branch: "main", path: D.gymLogPath || "gym-log.enc.json" };
+  const SHARE_PATH = `share/${ME.user}.json`;
+  const PARTNER_PATH = PARTNER ? `share/${PARTNER.user}.json` : null;
 
   const $ = (s) => document.querySelector(s);
   const enc = new TextEncoder(), dec = new TextDecoder();
@@ -23,6 +42,7 @@
   // Stable JSON, so two logs with the same content always compare equal.
   const canon = (o) => JSON.stringify(o, (k, v) => (v && typeof v === "object" && !Array.isArray(v)
     ? Object.fromEntries(Object.keys(v).sort().map((x) => [x, v[x]])) : v));
+  const pick = (o) => ({ days: (o && o.days) || {}, body: (o && o.body) || {}, plan: (o && o.plan) || null });
 
   // ---------- crypto ----------
   async function deriveKey(password, salt, iter = ITER) {
@@ -33,16 +53,16 @@
   async function seal(obj) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, S.key, enc.encode(JSON.stringify(obj))));
-    return { v: 1, kdf: "PBKDF2-SHA256", iter: S.iter, salt: S.salt, iv: b64(iv), ct: b64(ct), savedAt: obj.savedAt || null };
+    return { v: 2, kdf: "PBKDF2-SHA256", iter: ITER, salt: SALT, iv: b64(iv), ct: b64(ct), savedAt: obj.savedAt || null };
   }
   async function open(key, env) {
     const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(env.iv) }, key, unb64(env.ct));
     return JSON.parse(dec.decode(pt));
   }
-  // Opens a sealed log with the current key, or with the typed password if it was sealed under another salt.
-  async function openEnv(env, password = S.pw) {
+  // Opens a sealed log with the current key, or with a typed password if it was sealed under another salt.
+  async function openEnv(env, password = S && S.pw) {
     try {
-      if (env.salt === S.salt && (env.iter || ITER) === S.iter) return await open(S.key, env);
+      if (env.salt === SALT && (env.iter || ITER) === ITER) return await open(S.key, env);
       if (password) return await open(await deriveKey(password, unb64(env.salt), env.iter || ITER), env);
     } catch {}
     return null;
@@ -52,7 +72,7 @@
   function idb(mode, fn) {
     return new Promise((res) => {
       try {
-        const r = indexedDB.open("gym", 1);
+        const r = indexedDB.open(IDB, 1);
         r.onupgradeneeded = () => r.result.createObjectStore("k");
         r.onerror = () => res(null);
         r.onsuccess = () => {
@@ -70,10 +90,11 @@
   const forgetKey = () => idb("readwrite", (s) => s.delete("key"));
 
   // ---------- state ----------
-  let S = null;                          // { key, salt (base64), iter, pw (null when resumed from a remembered key) }
-  let data = { days: {}, body: {} };     // the log: one entry per day, one per body measurement
+  let S = null;                                  // { key, pw (null when resumed from a remembered key) }
+  let data = pick(null);                          // { days, body, plan }
+  let partner = ls.json(LS.partner, null);        // the partner's last summary seen on this device
   let status = { text: "Saved on this device", warn: false };
-  let saveTimer = null, pushTimer = null, remoteSha = null, dirty = false;
+  let saveTimer = null, pushTimer = null, partnerTimer = null, remoteSha = null, dirty = false;
   const cfg = () => Object.assign({}, DEFAULT_CFG, ls.json(LS.cfg, {}));
   const syncOn = () => !!ls.get(LS.tok) && !!cfg().owner && !!cfg().repo;
 
@@ -85,14 +106,19 @@
 
   // The tracker talks to the lock only through this object.
   window.GYM = {
+    me: ME,
+    partner: PARTNER,
     load: () => data,
-    save(obj) { data = { days: obj.days, body: obj.body }; dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(persist, 300); },
-    status: () => status.text,
-    onStatus: null,   // set by the tracker: (text, warn) => void
-    onData: null,     // set by the tracker: called when entries arrive from another device
+    save(obj) { data = pick(obj); dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(persist, 300); },
+    status: () => status,
+    partnerData: () => partner,            // { name, updatedAt, days: { "YYYY-MM-DD": { s, st } } } or null
+    syncOn,
+    refreshPartner: () => pullPartner(),
+    openSettings: () => $("#g-open-settings").click(),
+    onStatus: null, onData: null, onPartner: null,
   };
 
-  const snapshot = () => ({ days: data.days, body: data.body, savedAt: new Date().toISOString() });
+  const snapshot = () => ({ ...data, savedAt: new Date().toISOString() });
   async function persist() {
     clearTimeout(saveTimer); saveTimer = null;
     if (!S) return;
@@ -101,18 +127,31 @@
     if (syncOn()) { setStatus("Saved. Syncing soon…"); clearTimeout(pushTimer); pushTimer = setTimeout(pushNow, PUSH_DELAY_MS); }
     else setStatus("Saved on this device");
   }
-  // Newest entry per day wins, so two devices never overwrite each other's days.
+  // Newest entry per day wins, so two devices never overwrite each other's days. Newest plan wins.
   function mergeLog(a, b) {
-    const out = { days: { ...(a.days || {}) }, body: { ...(a.body || {}) } };
+    const out = { days: { ...(a.days || {}) }, body: { ...(a.body || {}) }, plan: a.plan || null };
     for (const col of ["days", "body"]) {
       for (const [id, v] of Object.entries(b[col] || {})) {
         const cur = out[col][id];
         if (!cur || (v.ts || 0) > (cur.ts || 0)) out[col][id] = v;
       }
     }
+    if (b.plan && (!out.plan || (b.plan.ts || 0) > (out.plan.ts || 0))) out.plan = b.plan;
     return out;
   }
-  function adopt(merged) { data = merged; if (window.GYM.onData) window.GYM.onData(data); }
+  function adopt(merged) { data = pick(merged); if (window.GYM.onData) window.GYM.onData(data); }
+
+  // What the partner may see: trained or not, and the session's name. Nothing else.
+  function summary() {
+    const days = {}, since = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
+    for (const [d, v] of Object.entries(data.days || {})) {
+      if (d < since || !v) continue;
+      const sets = v.sets ? Object.values(v.sets).flat().filter((x) => x && Number(x.r) > 0).length : 0;
+      const st = v.status === "done" ? "done" : v.status === "rest" ? "rest" : sets > 0 ? "started" : v.status ? null : "logged";
+      if (st) days[d] = { s: v.name || "", st };
+    }
+    return { v: 1, user: ME.user, name: ME.name, updatedAt: new Date().toISOString(), days };
+  }
 
   // ---------- GitHub sync (optional) ----------
   async function getToken() {
@@ -126,9 +165,9 @@
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, S.key, enc.encode(tok)));
     ls.set(LS.tok, JSON.stringify({ iv: b64(iv), ct: b64(ct) }));
   }
-  async function gh(tok, method, body) {
+  async function gh(tok, method, path, body) {
     const c = cfg();
-    const url = `https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/${c.path.split("/").map(encodeURIComponent).join("/")}`
+    const url = `https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/${path.split("/").map(encodeURIComponent).join("/")}`
       + (method === "GET" ? `?ref=${encodeURIComponent(c.branch)}&t=${Date.now()}` : "");
     const r = await fetch(url, {
       method, cache: "no-store",
@@ -138,21 +177,33 @@
     if (!r.ok) { const e = new Error(`GitHub ${r.status}`); e.status = r.status; throw e; }
     return r.json();
   }
-  // Returns the sealed log on GitHub, or null when the file does not exist yet.
-  async function pullRemote(tok) {
+  // Returns { sha, json } for a file, or null when it does not exist yet.
+  async function getFile(tok, path) {
     try {
-      const j = await gh(tok, "GET");
-      remoteSha = j.sha;
-      return JSON.parse(dec.decode(unb64(j.content.replace(/\n/g, ""))));
-    } catch (e) {
-      if (e.status === 404) { remoteSha = null; return null; }
-      throw e;
-    }
+      const j = await gh(tok, "GET", path);
+      return { sha: j.sha, json: JSON.parse(dec.decode(unb64(j.content.replace(/\n/g, "")))) };
+    } catch (e) { if (e.status === 404) return null; throw e; }
+  }
+  const putFile = (tok, path, obj, sha, message) => gh(tok, "PUT", path, {
+    message, content: b64(enc.encode(JSON.stringify(obj))), branch: cfg().branch, sha: sha || undefined });
+  async function pullRemote(tok) {
+    const f = await getFile(tok, cfg().path);
+    remoteSha = f ? f.sha : null;
+    return f ? f.json : null;
   }
   const syncError = (e) => setStatus(e.status === 401 || e.status === 403 ? "GitHub rejected the token. Check Sync and settings."
     : e.status === 404 ? "GitHub could not find that repository or branch. Check Sync and settings."
     : "Offline: saved on this device. It will sync next time.", true);
 
+  async function pushShare(tok) {
+    const f = await getFile(tok, SHARE_PATH);
+    try { await putFile(tok, SHARE_PATH, summary(), f && f.sha, `Gym: ${ME.name} summary`); }
+    catch (e) {
+      if (e.status !== 409 && e.status !== 422) throw e;
+      const g = await getFile(tok, SHARE_PATH);
+      await putFile(tok, SHARE_PATH, summary(), g && g.sha, `Gym: ${ME.name} summary`);
+    }
+  }
   async function pushNow() {
     clearTimeout(pushTimer); pushTimer = null;
     if (!S || !syncOn()) return;
@@ -160,9 +211,8 @@
     if (!tok) return;
     setStatus("Syncing…");
     const put = async () => {
-      const env = await seal(snapshot());
-      const r = await gh(tok, "PUT", { message: `Gym log ${new Date().toISOString().slice(0, 16).replace("T", " ")}`,
-        content: b64(enc.encode(JSON.stringify(env))), branch: cfg().branch, sha: remoteSha || undefined });
+      const r = await putFile(tok, cfg().path, await seal(snapshot()), remoteSha,
+        `Gym log (${ME.name}) ${new Date().toISOString().slice(0, 16).replace("T", " ")}`);
       remoteSha = r.content.sha;
     };
     try {
@@ -173,6 +223,7 @@
         if (remote) { const other = await openEnv(remote); if (other) { adopt(mergeLog(data, other)); ls.set(LS.log, JSON.stringify(await seal(snapshot()))); } }
         await put();
       }
+      await pushShare(tok);
       setStatus("Synced to GitHub");
     } catch (e) { syncError(e); }
   }
@@ -187,99 +238,109 @@
       let other = null;
       if (remote) {
         other = await openEnv(remote);
-        if (!other) { setStatus("The copy on GitHub is sealed with a different password, so it was left alone.", true); return; }
-        const before = canon({ days: data.days, body: data.body }), merged = mergeLog(data, other);
+        if (!other) { setStatus("The log on GitHub uses a different password, so it was left alone. Check you typed your password correctly.", true); return; }
+        const before = canon(data), merged = mergeLog(data, other);
         if (canon(merged) !== before) { adopt(merged); ls.set(LS.log, JSON.stringify(await seal(snapshot()))); }
       }
-      if (!other || canon({ days: data.days, body: data.body }) !== canon({ days: other.days || {}, body: other.body || {} })) await pushNow();
-      else setStatus("Synced to GitHub");
+      if (!other || canon(data) !== canon(pick(other))) await pushNow();
+      else { await pushShare(tok); setStatus("Synced to GitHub"); }
     } catch (e) { syncError(e); }
+    pullPartner();
+  }
+  async function pullPartner() {
+    if (!PARTNER || !S || !syncOn()) return;
+    const tok = await getToken();
+    if (!tok) return;
+    try {
+      const f = await getFile(tok, PARTNER_PATH);
+      partner = f && f.json && f.json.days ? { name: f.json.name || PARTNER.name, updatedAt: f.json.updatedAt || null, days: f.json.days } : null;
+      if (partner) ls.set(LS.partner, JSON.stringify(partner));
+    } catch { /* offline: keep the last summary seen */ }
+    if (window.GYM.onPartner) window.GYM.onPartner(partner);
   }
 
   // ---------- unlock ----------
-  async function fetchVault() {
-    const r = await fetch("vault.enc.json", { cache: "no-store" });
-    if (!r.ok) throw new Error("vault");
-    return r.json();
+  const isNewDevice = () => { const env = ls.json(LS.log, null); return !env || env.salt !== SALT; };
+  function showSetup() {
+    const fresh = isNewDevice();
+    $("#g-pw2-wrap").hidden = !fresh;
+    $("#g-pw2").required = fresh;
+    $("#g-unlock").textContent = fresh ? "Set up this device" : "Unlock";
+    $("#g-lead").textContent = fresh
+      ? "First time on this device. Choose your password, or type the one you use on your other devices."
+      : "Private. Your log is encrypted until you unlock it.";
   }
-  async function unlock(pw, keep) {
+  async function unlock(pw, pw2, keep) {
     const fails = ls.json(LS.fails, { n: 0, until: 0 });
     if (Date.now() < fails.until) throw new Error(`Too many attempts. Try again in ${Math.ceil((fails.until - Date.now()) / 1000)} s.`);
-    let vault;
-    try { vault = await fetchVault(); } catch { throw new Error("Could not load the vault. Are you online?"); }
-    const iter = vault.iter || ITER, key = await deriveKey(pw, unb64(vault.salt), iter);
-    let bundle;
-    try { bundle = await open(key, vault); }
-    catch {
-      fails.n += 1; if (fails.n >= 3) fails.until = Date.now() + Math.min(300000, 2 ** (fails.n - 3) * 15000);
-      ls.set(LS.fails, JSON.stringify(fails));
-      throw new Error("Wrong password.");
+    if (!SALT) throw new Error("This page is missing its settings.");
+    const env = ls.json(LS.log, null);
+    if (env && env.salt !== SALT) { ls.set(LS.old, JSON.stringify(env)); ls.del(LS.log); }   // from the old tracker: keep it for recovery
+    const key = await deriveKey(pw, unb64(SALT));
+    const mine = ls.json(LS.log, null);
+    if (mine) {
+      try { data = pick(await open(key, mine)); }
+      catch {
+        fails.n += 1; if (fails.n >= 3) fails.until = Date.now() + Math.min(300000, 2 ** (fails.n - 3) * 15000);
+        ls.set(LS.fails, JSON.stringify(fails));
+        throw new Error("Wrong password.");
+      }
+    } else {
+      if (pw.length < 8) throw new Error("Use at least 8 characters.");
+      if (pw !== pw2) throw new Error("The two passwords don't match.");
+      data = pick(null);
     }
     ls.del(LS.fails);
-    S = { key, salt: vault.salt, iter, pw };
-    if (keep) { await rememberKey({ key, salt: vault.salt, iter }); ls.set(LS.keep, "1"); }
+    S = { key, pw };
+    if (!mine) ls.set(LS.log, JSON.stringify(await seal(snapshot())));   // so this device can check the password next time
+    if (keep) { await rememberKey({ key, salt: SALT, iter: ITER }); ls.set(LS.keep, "1"); }
     else { await forgetKey(); ls.del(LS.keep); }
-    await start(bundle);
+    await start();
   }
-  // Reopens without the password when "stay unlocked" was ticked and the vault has not been re-sealed since.
+  // Reopens without the password when "stay unlocked" was ticked on this device.
   async function resume() {
     if (!ls.get(LS.keep)) return false;
     try {
       const rec = await recallKey();
-      if (!rec || !rec.key) return false;
-      const vault = await fetchVault();
-      if (vault.salt !== rec.salt || (vault.iter || ITER) !== rec.iter) return false;
-      const bundle = await open(rec.key, vault);
-      S = { key: rec.key, salt: rec.salt, iter: rec.iter, pw: null };
-      await start(bundle);
+      if (!rec || !rec.key || rec.salt !== SALT) return false;
+      const env = ls.json(LS.log, null);
+      if (!env || env.salt !== SALT) return false;
+      data = pick(await open(rec.key, env));
+      S = { key: rec.key, pw: null };
+      await start();
       return true;
     } catch { return false; }
   }
-  async function start(bundle) {
-    // 1) The log saved on this device.
-    const env = ls.json(LS.log, null);
-    if (env) {
-      const got = await openEnv(env);
-      if (got) data = { days: got.days || {}, body: got.body || {} };
-      else { ls.set(LS.old, JSON.stringify(env)); ls.del(LS.log); }   // sealed under a previous password: keep it for recovery
-    }
+  async function start() {
     const stranded = !!ls.get(LS.old);
-    status = stranded ? { text: "A log on this device is sealed with a previous password. Open Sync and settings to recover it.", warn: true }
-      : { text: "Saved on this device", warn: false };
-
-    // 2) Mount the tracker: styles, markup, then its script (as a blob, so the page needs no inline script).
-    document.title = bundle.title || "Gym";
-    const style = document.createElement("style"); style.textContent = bundle.css; document.head.append(style);
-    $("#g-lock-screen").hidden = true; $("#g-pw").value = "";
-    $("#g-app").innerHTML = bundle.html; $("#g-bar").hidden = false; $("#g-app").hidden = false;
-    const url = URL.createObjectURL(new Blob([bundle.js], { type: "text/javascript" }));
-    try {
-      await new Promise((res, rej) => {
-        const sc = document.createElement("script"); sc.src = url; sc.onload = res;
-        sc.onerror = () => rej(new Error("The tracker could not start.")); document.body.append(sc);
-      });
-    } finally { URL.revokeObjectURL(url); }
+    status = stranded ? { text: "This device also holds a log from the old tracker. Open Sync and settings to bring it across.", warn: true }
+      : { text: syncOn() ? "Saved on this device" : "Saved on this device. Sync is off.", warn: false };
+    $("#g-lock-screen").hidden = true; $("#g-pw").value = ""; $("#g-pw2").value = "";
+    $("#g-bar").hidden = false; $("#g-app").hidden = false;
+    if (!window.GymTracker) { setStatus("The tracker could not start. Reload the page.", true); return; }
+    window.GymTracker.mount($("#g-app"), window.GYM);
     setStatus(status.text, status.warn);
     $("#g-recover").hidden = !stranded;
-
-    // 3) Newer entries from another device, if sync is set up.
-    if (!stranded) pullAndMerge();
+    pullAndMerge();
+    clearInterval(partnerTimer);
+    partnerTimer = setInterval(() => { if (document.visibilityState === "visible") pullPartner(); }, PARTNER_EVERY_MS);
   }
 
   // ---------- lock screen ----------
   $("#g-keep").checked = !!ls.get(LS.keep);
+  showSetup();
   $("#g-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const btn = $("#g-unlock"), msg = $("#g-msg");
+    const btn = $("#g-unlock"), msg = $("#g-msg"), label = btn.textContent;
     btn.disabled = true; btn.textContent = "Unlocking…"; msg.textContent = "";
-    try { await unlock($("#g-pw").value, $("#g-keep").checked); }
+    try { await unlock($("#g-pw").value, $("#g-pw2").value, $("#g-keep").checked); }
     catch (err) { msg.textContent = err.message || "Could not unlock."; $("#g-pw").select(); }
-    finally { btn.disabled = false; btn.textContent = "Unlock"; }
+    finally { btn.disabled = false; btn.textContent = label; }
   });
   (async () => {
     if (!ls.get(LS.keep)) { $("#g-pw").focus(); return; }
     const form = $("#g-form"); form.hidden = true;
-    if (!(await resume())) { form.hidden = false; $("#g-pw").focus(); }
+    if (!(await resume())) { form.hidden = false; showSetup(); $("#g-pw").focus(); }
   })();
 
   // ---------- settings ----------
@@ -299,7 +360,7 @@
     location.reload();   // drops the key and everything decrypted from memory
   });
   $("#g-save-sync").addEventListener("click", async () => {
-    const [owner, repo] = $("#g-repo").value.trim().replace(/^https:\/\/github\.com\//, "").split("/");
+    const [owner, repo] = $("#g-repo").value.trim().replace(/^https:\/\/github\.com\//, "").replace(/\/+$/, "").split("/");
     if (!owner || !repo) return note("Enter the repository as owner/name.", true);
     ls.set(LS.cfg, JSON.stringify({ ...cfg(), owner, repo, branch: $("#g-branch").value.trim() || "main" }));
     const tok = $("#g-tok").value.trim();
@@ -312,7 +373,7 @@
   $("#g-export").addEventListener("click", async () => {
     const blob = new Blob([JSON.stringify(await seal(snapshot()))], { type: "application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-    a.download = `gym-log-${new Date().toISOString().slice(0, 10)}.enc.json`;
+    a.download = `gym-${ME.user}-${new Date().toISOString().slice(0, 10)}.enc.json`;
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
   $("#g-import-btn").addEventListener("click", () => $("#g-import").click());
@@ -331,7 +392,7 @@
     if (!other) return note("That password does not open the older log.", true);
     adopt(mergeLog(data, other)); await persist();
     ls.del(LS.old); $("#g-old-pw").value = ""; $("#g-recover").hidden = true;
-    note("Older log recovered.");
+    note("Older log brought across.");
     pullAndMerge();
   });
   $("#g-forget").addEventListener("click", async () => {
@@ -341,7 +402,8 @@
 
   // Save and sync before the tab goes away, so a closed phone never loses the last set.
   document.addEventListener("visibilitychange", async () => {
-    if (document.visibilityState !== "hidden" || !S) return;
+    if (!S) return;
+    if (document.visibilityState === "visible") { pullPartner(); return; }
     if (dirty) await persist();
     if (pushTimer) pushNow();
   });
