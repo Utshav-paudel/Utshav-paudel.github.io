@@ -283,34 +283,46 @@
     const t = ls.json(LS.tok, null), c = cfg(); if (!t || !syncOn()) return "";
     return `#setup=${b64u(t.iv)}.${b64u(t.ct)}.${b64u(btoa(`${c.owner}/${c.repo}@${c.branch}`))}`;
   }
-  const readSetup = () => {
-    const m = location.hash.match(/^#setup=([\w-]+)\.([\w-]+)\.([\w-]+)$/); if (!m) return null;
-    try { const [, o, rp, b] = atob(unb64u(m[3])).match(/^([\w.-]+)\/([\w.-]+)@(.+)$/); return { tok: { iv: unb64u(m[1]), ct: unb64u(m[2]) }, cfg: { owner: o, repo: rp, branch: b } }; } catch { return null; }
-  };
+  // The same encrypted setup can be published next to the page (sync.json), so that signing in with the
+  // password is all any device needs. A link with a newer setup still wins over it once.
+  let published = "", publishedReady = null;
+  const loadPublished = () => publishedReady || (publishedReady = fetch("sync.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => { published = (j && typeof j.setup === "string" && j.setup) || ""; }).catch(() => { publishedReady = null; }));
+  const inAddress = () => (location.hash.startsWith("#setup=") ? location.hash.slice(7) : "");
+  const applied = () => { const a = ls.json(LS.link, []); return Array.isArray(a) ? a : []; };
+  const isNew = (id) => !!id && !(ls.get(LS.tok) && applied().includes(id));
+  function readSetup() {
+    const id = isNew(inAddress()) ? inAddress() : isNew(published) ? published : inAddress() || published;
+    const m = id.match(/^([\w-]+)\.([\w-]+)\.([\w-]+)$/); if (!m) return null;
+    try { const [, o, rp, b] = atob(unb64u(m[3])).match(/^([\w.-]+)\/([\w.-]+)@(.+)$/); return { id, tok: { iv: unb64u(m[1]), ct: unb64u(m[2]) }, cfg: { owner: o, repo: rp, branch: b } }; } catch { return null; }
+  }
   const pad4 = (x) => x + "=".repeat((4 - (x.length % 4)) % 4);
   async function setupOpens(key, su) {
     try { await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(pad4(su.tok.iv)) }, key, unb64(pad4(su.tok.ct))); return true; } catch { return false; }
   }
-  function applySetup(su) {   // once per link, so an old link never replaces a newer token
-    if (ls.get(LS.link) === location.hash && ls.get(LS.tok)) return;
-    ls.set(LS.tok, JSON.stringify({ iv: pad4(su.tok.iv), ct: pad4(su.tok.ct) })); ls.set(LS.cfg, JSON.stringify({ ...DEFAULT_CFG, ...su.cfg })); ls.set(LS.link, location.hash);
+  function applySetup(su) {   // once per setup, so an old one never replaces a newer token
+    if (!isNew(su.id)) return;
+    ls.set(LS.tok, JSON.stringify({ iv: pad4(su.tok.iv), ct: pad4(su.tok.ct) })); ls.set(LS.cfg, JSON.stringify({ ...DEFAULT_CFG, ...su.cfg }));
+    ls.set(LS.link, JSON.stringify([...new Set([su.id, published, inAddress()])].filter(Boolean)));
   }
   // iPhone gives a home-screen app its own empty storage. Keeping the encrypted setup in the address (and
   // leaving out the manifest, which would replace that address) lets the app connect with just the password.
   if (IOS) { const m = document.querySelector("link[rel=manifest]"); if (m) m.remove(); }
-  const keepSetupInAddress = () => { if (IOS && syncOn()) { const h = setupHash(); if (h && h !== location.hash) history.replaceState(history.state, "", location.pathname + h); if (h) ls.set(LS.link, h); } };
-  window.addEventListener("hashchange", () => { if (readSetup() && ls.get(LS.link) !== location.hash) location.reload(); });
+  const keepSetupInAddress = () => {
+    if (published) { if (inAddress()) history.replaceState(history.state, "", location.pathname); return; }   // not needed: the page itself has it
+    if (IOS && syncOn()) { const h = setupHash(); if (h && h !== location.hash) history.replaceState(history.state, "", location.pathname + h); if (h) ls.set(LS.link, JSON.stringify([...new Set([...applied(), h.slice(7)])])); }
+  };
+  window.addEventListener("hashchange", () => { if (isNew(inAddress())) location.reload(); });
 
   // ---------- unlock ----------
   const isNewDevice = () => { const env = ls.json(LS.log, null); return !env || env.salt !== SALT; };
   function showSetup() {
-    const su = readSetup(), linked = su && (isNewDevice() || ls.get(LS.link) !== location.hash);
+    const su = readSetup(), linked = su && (isNewDevice() || isNew(su.id));
     const fresh = isNewDevice() && !D.gymPlan && !su;
-    if (linked) $("#g-keep").checked = true;
+    if (linked && isNewDevice()) $("#g-keep").checked = true;
     $("#g-pw2-wrap").hidden = !fresh;
     $("#g-pw2").required = fresh;
     $("#g-unlock").textContent = linked ? "Connect this device" : fresh || isNewDevice() ? "Set up this device" : "Unlock";
-    $("#g-lead").textContent = linked ? "Almost there. Type your password once and this device is connected." : fresh
+    $("#g-lead").textContent = linked ? "Type your password once and this device is connected." : fresh
       ? "First time on this device. Choose your password, or type the one you use on your other devices."
       : "Private. Your log is encrypted until you unlock it.";
   }
@@ -320,7 +332,7 @@
     if (!SALT) throw new Error("This page is missing its settings.");
     const env = ls.json(LS.log, null);
     if (env && env.salt !== SALT) { ls.set(LS.old, JSON.stringify(env)); ls.del(LS.log); }   // from the old tracker: keep it for recovery
-    const key = await deriveKey(pw, unb64(SALT));
+    const [key] = await Promise.all([deriveKey(pw, unb64(SALT)), loadPublished()]);
     let mine = ls.json(LS.log, null);
     const su = readSetup(), suOk = !!su && await setupOpens(key, su), wrong = () => {
       fails.n += 1; if (fails.n >= 3) fails.until = Date.now() + Math.min(300000, 2 ** (fails.n - 3) * 15000);
@@ -357,6 +369,7 @@
     else { await forgetKey(); ls.del(LS.keep); }
     window.GYM.plan = plan;
     await start();
+    if (su && !suOk && !syncOn()) setStatus("Sync is off here: this device uses a different password from your other ones.", true);
   }
   // Reopens without the password when "stay unlocked" was ticked on this device.
   async function resume() {
@@ -369,6 +382,7 @@
       data = pick(await open(rec.key, env));
       window.GYM.plan = await openPlan(rec.key);
       S = { key: rec.key, pw: null };
+      await loadPublished();
       const su = readSetup(); if (su && await setupOpens(rec.key, su)) applySetup(su);
       await start();
       return true;
@@ -392,7 +406,7 @@
 
   // ---------- lock screen ----------
   $("#g-keep").checked = !!ls.get(LS.keep);
-  showSetup();
+  showSetup(); loadPublished().then(() => { if (!S) showSetup(); });
   $("#g-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = $("#g-unlock"), msg = $("#g-msg"), label = btn.textContent;
@@ -419,7 +433,7 @@
   });
   // ----- "Connect a phone": a QR code and a link -----
   const link = () => location.origin + location.pathname + setupHash();
-  function showConnect() { const on = syncOn() && !!setupHash(); $("#g-connect").hidden = !on; $("#g-connect-box").hidden = true; $("#g-connect-btn").hidden = false; }
+  function showConnect() { const on = syncOn() && !!setupHash() && setupHash().slice(7) !== published; $("#g-connect").hidden = !on; $("#g-connect-box").hidden = true; $("#g-connect-btn").hidden = false; }
   $("#g-connect-btn").addEventListener("click", () => {
     const q = window.qrcode(0, "L"); q.addData(link()); q.make(); const n = q.getModuleCount(); let d = "";
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
