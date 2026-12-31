@@ -43,6 +43,8 @@ function belly(a,b,dir,t0,t1,inn,out,fill,op=1){const p0=lerp(a,b,t0),p1=lerp(a,
 const dot=(c,r,f,op=1)=>`<circle cx="${r1(c[0])}" cy="${r1(c[1])}" r="${r1(r)}" fill="${f}"${op<1?` opacity="${op}"`:''}/>`;
 function bell(c){return`<path d="M${P(c[0]-6,c[1]-6)}Q${P(c[0],c[1]-19,c[0]+6,c[1]-6)}" fill="none" stroke="var(--iron)" stroke-width="3.6" stroke-linecap="round"/><circle cx="${r1(c[0])}" cy="${r1(c[1]+2)}" r="10.5" fill="var(--iron)"/><circle cx="${r1(c[0])}" cy="${r1(c[1]+2)}" r="5" fill="var(--tape)"/><path d="M${P(c[0]-7,c[1]-1)}a8 8 0 0 1 7-5" fill="none" stroke="var(--shine)" stroke-width="1.8" stroke-linecap="round"/>`}
 function bottle(c){return`<rect x="${r1(c[0]-4.5)}" y="${r1(c[1]-9)}" width="9" height="19" rx="3" fill="var(--water)"/><rect x="${r1(c[0]-2.2)}" y="${r1(c[1]-12.5)}" width="4.4" height="4" rx="1" fill="var(--water)"/>`}
+// a dumbbell, seen from the side
+function dumbbell(c){const x=c[0],y=c[1];return`<path d="M${P(x-10,y)}h20" stroke="var(--shine)" stroke-width="3.4" stroke-linecap="round"/>`+[[-13,11],[-9.5,15],[5.5,15],[9,11]].map(([o,h])=>`<rect x="${r1(x+o)}" y="${r1(y-h/2)}" width="4" height="${h}" rx="1.4" fill="var(--shine)" stroke="var(--cut)" stroke-width=".8"/>`).join('')}
 function propSVG(pr,t){return(pr||[]).map(o=>{
   if(o.t=='box')return`<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${GY-o.y}" rx="4" fill="var(--prop)"/><rect x="${o.x}" y="${o.y}" width="${o.w}" height="7" rx="3.5" fill="var(--prop2)"/>`;
   if(o.t=='mat')return`<rect x="${o.x}" y="${GY-1}" width="${o.w}" height="5" rx="2.5" fill="var(--mat)"/>`;
@@ -73,7 +75,7 @@ function drawSide(p,on,fem){
   const k=solveSide(p),f=k.front,b=[-f[0],-f[1]];let s='';
   s+=`<ellipse cx="${r1((k.H[0]+k.aN[0])/2)}" cy="${GY+1}" rx="48" ry="4" fill="var(--shadow)"/>`;
   s+=leg(k.H,k.kF,k.aF,k.tF,p.knf,on,false)+arm(k.S,k.eF,k.hF,p.ebf,on,false);
-  if(p.blf)s+=bell(ad(k.hF,p.blf.o));if(p.btf)s+=bottle(ad(k.hF,p.btf.o));
+  if(p.blf)s+=bell(ad(k.hF,p.blf.o));if(p.btf)s+=bottle(ad(k.hF,p.btf.o));if(p.dbf)s+=dumbbell(ad(k.hF,p.dbf.o));
   s+=`<path d="M${P(...k.N)}L${P(...ad(k.N,dv(ang(k.N,k.Hd)),7))}" stroke="${F}" stroke-width="8" stroke-linecap="round"/>`;
   s+=`<path d="M${P(...k.H)}Q${P(...k.M,...k.q(.93))}" fill="none" stroke="${F}" stroke-width="18.5" stroke-linecap="round"/>`;
   const tm=(m,d,u0,u1,i,o)=>{const a=k.q(u0),z=k.q(u1),mid=k.q((u0+u1)/2);return`<path d="M${P(...ad(a,d,i))}Q${P(...ad(mid,d,o*2-i),...ad(z,d,i))}Q${P(...ad(mid,d,i*.2),...ad(a,d,i))}Z" fill="${on.has(m)?HOT:MUS}"/>`};
@@ -81,7 +83,7 @@ function drawSide(p,on,fem){
   s+=leg(k.H,k.kN,k.aN,k.tN,p.kn,on,true);
   {const hb=ad(k.H,b,4.4),up=dv(p.t);s+=`<ellipse cx="${r1(hb[0]-up[0]*2)}" cy="${r1(hb[1]-up[1]*2)}" rx="8.4" ry="6.6" transform="rotate(${r1(p.t)} ${r1(hb[0]-up[0]*2)} ${r1(hb[1]-up[1]*2)})" fill="${on.has('glutes')?HOT:MUS}"/>`}
   s+=head(k.Hd,k.fc,fem,p.nf);
-  if(p.bl)s+=bell(ad(k.hN,p.bl.o));if(p.bt)s+=bottle(ad(k.hN,p.bt.o));
+  if(p.bl)s+=bell(ad(k.hN,p.bl.o));if(p.bt)s+=bottle(ad(k.hN,p.bt.o));if(p.db)s+=dumbbell(ad(k.hN,p.db.o));
   s+=`<path d="M${P(...k.S)}L${P(...k.eN)}L${P(...k.hN)}" fill="none" stroke="var(--cut)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>`+arm(k.S,k.eN,k.hN,p.eb,on,true);
   return{svg:s,k};
 }
@@ -98,7 +100,7 @@ function drawFront(p,on,fem){
   s+=`<path d="M${P(...k.N)}L${P(...k.Hd)}" stroke="${F}" stroke-width="9" stroke-linecap="round"/>`+dot(k.Hd,LN.hr,F);
   if(fem)s+=dot(ad(k.Hd,k.u,12),5.2,'var(--hair)')+`<path d="M${P(...ad(ad(k.Hd,k.u,1),k.pp,-11.2))}A11.2 11.2 0 0 1 ${P(...ad(ad(k.Hd,k.u,1),k.pp,11.2))}Q${P(...ad(k.Hd,k.u,bk?-14:6),...ad(ad(k.Hd,k.u,1),k.pp,-11.2))}Z" fill="var(--hair)"/>`;
   if(p.blL)s+=bell(ad(k.hL,p.blL.o));if(p.blR)s+=bell(ad(k.hR,p.blR.o));
-  if(p.btL)s+=bottle(ad(k.hL,p.btL.o));if(p.btR)s+=bottle(ad(k.hR,p.btR.o));
+  if(p.btL)s+=bottle(ad(k.hL,p.btL.o));if(p.btR)s+=bottle(ad(k.hR,p.btR.o));if(p.dbL)s+=dumbbell(ad(k.hL,p.dbL.o));if(p.dbR)s+=dumbbell(ad(k.hR,p.dbR.o));
   s+=arm(k.SL,k.eL,k.hL,bk?-(p.el??1):(p.el??1),on,true)+arm(k.SR,k.eR,k.hR,bk?-(p.er??-1):(p.er??-1),on,true);
   return{svg:s,k};
 }
@@ -122,7 +124,7 @@ const swap=p=>Object.assign({},p,{fn:p.ff,ff:p.fn,fa:p.ffa,ffa:p.fa,hn:p.hf,hf:p
 const EX={};
 function X(k,o){o.k=k;EX[k]=o;['do','dont'].forEach(w=>{const v=o[w];v.f=v.f.map(norm);v.m=v.m||v.f.map(()=>650);v.h=v.h||v.f.map(()=>250)});if(!o.dont.bad)o.dont.bad=o.dont.f.length==2?[1]:o.dont.f.map((_,i)=>i);o.vb=fit(o)}
 function fit(o){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add_=(p,r=0)=>{x0=Math.min(x0,p[0]-r);x1=Math.max(x1,p[0]+r);y0=Math.min(y0,p[1]-r);y1=Math.max(y1,p[1]+r)};
-['do','dont'].forEach(w=>o[w].f.forEach(p=>{if(o.view=='front'){const k=solveFront(p);[k.H,k.SL,k.SR,k.HL,k.HR,k.eL,k.eR,k.aL,k.aR].forEach(q=>add_(q,8));add_(k.Hd,12);[k.hL,k.hR].forEach(q=>add_(q,(p.blL||p.blR||p.btL)?26:8))}else{const k=solveSide(p);[k.H,k.N,k.S,k.eN,k.eF,k.kN,k.kF,k.aN,k.aF,k.tN,k.tF].forEach(q=>add_(q,8));add_(k.Hd,12);[k.hN,k.hF].forEach(q=>add_(q,(p.bl||p.bt)?24:7))}}));
+['do','dont'].forEach(w=>o[w].f.forEach(p=>{if(o.view=='front'){const k=solveFront(p);[k.H,k.SL,k.SR,k.HL,k.HR,k.eL,k.eR,k.aL,k.aR].forEach(q=>add_(q,8));add_(k.Hd,12);[k.hL,k.hR].forEach(q=>add_(q,(p.blL||p.blR||p.btL||p.dbL)?26:8))}else{const k=solveSide(p);[k.H,k.N,k.S,k.eN,k.eF,k.kN,k.kF,k.aN,k.aF,k.tN,k.tF].forEach(q=>add_(q,8));add_(k.Hd,12);[k.hN,k.hF].forEach(q=>add_(q,(p.bl||p.bt||p.db)?24:7))}}));
 (o.props||[]).forEach(r=>{if(r.t=='box')add_([r.x,r.y]),add_([r.x+r.w,GY]);if(r.t=='chair')add_([r.x,r.y-52]),add_([r.x+52,GY]);if(r.t=='table')add_([r.x,r.y]),add_([r.x+r.w,GY]);if(r.t=='wall')add_([r.x-10,y0]);if(r.t=='bar')add_([r.x,r.y-14]),add_([r.x+r.w,r.y])});
 if(o.guide&&o.guide.includes('plumb'))y0=Math.min(y0,40);
 if(o.pad)y0-=o.pad;add_([x0,GY+6]);let w=x1-x0+28,h=y1-y0+24;const A=4/3;if(w/h>A)h=w/A;else w=h*A;if(w<190){h*=190/w;w=190}const cx=(x0+x1)/2;return[r1(cx-w/2),r1(GY+8-h),r1(w),r1(h)]}
@@ -289,6 +291,12 @@ cow={hip:[118,182],t:0,c:-9,ho:-34,kp:[118,220],kpf:[115,221],fn:[82,222],ff:[79
 hs1={hip:[104,219],t:-72,kp:[144,216],kpf:[143,218],fn:[182,222],ff:[179,224],fa:-80,hn:[150,196],hf:[146,198]},hs2=Object.assign({},hs1,{t:-34,c:4,hn:[180,208],hf:[176,210]});
 X('stretch',{props:MAT,do:{f:[ch,cow,cat,cow,cat,hs1,hs2],m:[900,900,900,900,1000,900,1000],h:[2200,500,500,500,500,300,2200]},
 dont:{f:[hs1,hs2],m:[260,260],h:[0,0],fault:'sp:.5',bad:[0,1]}});}
+
+/* dumbbell versions: the same paths with a dumbbell in the hand */
+{const D={o:[0,3]},dv_=(v,fn)=>Object.assign({},v,{f:v.f.map(p=>{const q=JSON.parse(JSON.stringify(p));['bl','bt'].forEach(b=>{if(q[b]){delete q[b];q.db=D}});if(q.btf){delete q.btf;q.dbf=D}if(q.btL){delete q.btL;delete q.btR;q.dbL=D;q.dbR=D}return fn?fn(q):q})});
+const alias=(k,from,tweak)=>{const e=EX[from];X(k,Object.assign({},e,{do:dv_(e.do,tweak),dont:dv_(e.dont)}))};
+alias('dbfly','rdfly');alias('dblat','lateral');alias('dbcurl','curl');
+{const e=EX.row,up=dv_(e.do);up.f[1].hn=[171,163];X('dbrdr',Object.assign({},e,{do:up,dont:dv_(e.dont)}))}}
 
 window.GymForm={has:k=>!!EX[k],keys:()=>Object.keys(EX),vb:k=>EX[k].vb,frame:(k,which,ms,mu,fem)=>render(EX[k],which,ms,mu,fem),
   // the most telling still: the second pose of the loop
