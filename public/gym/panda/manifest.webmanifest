@@ -1,0 +1,24 @@
+{
+ "name": "Panda’s gym",
+ "short_name": "Panda",
+ "start_url": "/gym/panda/",
+ "scope": "/gym/panda/",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0c0d0f",
+ "theme_color": "#0c0d0f",
+ "icons": [
+  {
+   "src": "/gym/assets/icon-panda-180.png",
+   "sizes": "180x180",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/gym/assets/icon-panda-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}

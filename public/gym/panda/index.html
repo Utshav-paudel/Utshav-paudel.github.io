@@ -5,12 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#0e0f11">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0c0d0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Panda">
+<link rel="manifest" href="/gym/panda/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/gym/assets/icon-panda-180.png">
 <title>Panda’s gym</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f5c34b'/%3E%3Cpath d='M9 12v8M23 12v8M6 14v4M26 14v4M9 16h14' stroke='%231d1603' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/gym/assets/gate.css">
 <link rel="stylesheet" href="/gym/assets/tracker.css">
+<script src="/gym/assets/bodymap.js" defer></script>
+<script src="/gym/assets/form.js" defer></script>
 <script src="/gym/assets/tracker.js" defer></script>
 <script src="/gym/assets/gate.js" defer></script>
 </head>
@@ -34,7 +42,6 @@
 
 <div id="g-bar" class="g-bar" hidden>
   <button id="g-open-settings" type="button">Sync and settings</button>
-  <button id="g-lock-btn" type="button">Lock</button>
 </div>
 <div id="g-app" hidden></div>
 
@@ -81,7 +88,7 @@
   <section>
     <h3>This device</h3>
     <p class="g-hint">Forgetting this device removes the saved log, token and unlock from this browser. Anything synced to GitHub or saved in a backup stays.</p>
-    <div class="g-row"><button id="g-forget" type="button" class="g-quiet">Forget this device</button></div>
+    <div class="g-row"><button id="g-lock-btn" type="button" class="g-quiet">Lock now</button><button id="g-forget" type="button" class="g-quiet">Forget this device</button></div>
   </section>
 </dialog>
 </body>

@@ -1,0 +1,24 @@
+{
+ "name": "Gym",
+ "short_name": "Gym",
+ "start_url": "/gym/",
+ "scope": "/gym/",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0c0d0f",
+ "theme_color": "#0c0d0f",
+ "icons": [
+  {
+   "src": "/gym/assets/icon-gym-180.png",
+   "sizes": "180x180",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/gym/assets/icon-gym-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}
