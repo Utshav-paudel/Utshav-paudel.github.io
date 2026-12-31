@@ -2,7 +2,8 @@ import { defineConfig } from "astro/config";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
 import tailwind from "@astrojs/tailwind";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -51,9 +52,31 @@ function inSitemap(page) {
   return true;
 }
 
+/**
+ * The host tells browsers to keep scripts and styles for hours, so a fix to the
+ * gym pages could take that long to arrive. Each built page asks for its files
+ * by content hash instead: when a file changes, its address changes with it.
+ */
+const freshGymAssets = {
+  name: "fresh-gym-assets",
+  hooks: {
+    "astro:build:done": ({ dir }) => {
+      const root = fileURLToPath(dir);
+      for (const page of ["gym/index.html", "gym/panda/index.html"]) {
+        const file = join(root, page);
+        const html = readFileSync(file, "utf8").replace(/"(\/gym\/assets\/[\w.-]+\.(?:js|css))"/g, (_, path) => {
+          const hash = createHash("sha256").update(readFileSync(join(root, path))).digest("hex").slice(0, 10);
+          return `"${path}?v=${hash}"`;
+        });
+        writeFileSync(file, html);
+      }
+    },
+  },
+};
+
 export default defineConfig({
   site: SITE,
-  integrations: [mdx(), tailwind({ applyBaseStyles: false }), sitemap({ filter: inSitemap })],
+  integrations: [mdx(), tailwind({ applyBaseStyles: false }), sitemap({ filter: inSitemap }), freshGymAssets],
   markdown: {
     shikiConfig: {
       themes: { light: "github-light", dark: "github-dark" },
