@@ -25,7 +25,8 @@
   const P = ME.user === "utshav" ? "gym." : `gym.${ME.user}.`;
   const LS = { log: P + "log", old: P + "log.old", tok: P + "tok", cfg: P + "cfg", fails: P + "fails", keep: P + "keep", partner: P + "partner" };
   const IDB = ME.user === "utshav" ? "gym" : `gym-${ME.user}`;
-  const DEFAULT_CFG = { owner: "", repo: "", branch: "main", path: D.gymLogPath || "gym-log.enc.json" };
+  const [DEF_OWNER = "", DEF_REPO = ""] = (D.gymRepo || "").split("/");   // filled in for you; can be changed in settings
+  const DEFAULT_CFG = { owner: DEF_OWNER, repo: DEF_REPO, branch: "main", path: D.gymLogPath || "gym-log.enc.json" };
   const SHARE_PATH = `share/${ME.user}.json`;
   const PARTNER_PATH = PARTNER ? `share/${PARTNER.user}.json` : null;
 
@@ -95,7 +96,7 @@
   let partner = ls.json(LS.partner, null);        // the partner's last summary seen on this device
   let status = { text: "Saved on this device", warn: false };
   let saveTimer = null, pushTimer = null, partnerTimer = null, remoteSha = null, dirty = false;
-  const cfg = () => Object.assign({}, DEFAULT_CFG, ls.json(LS.cfg, {}));
+  const cfg = () => { const c = ls.json(LS.cfg, {}); return Object.assign({}, DEFAULT_CFG, c.owner && c.repo ? c : {}); };
   const syncOn = () => !!ls.get(LS.tok) && !!cfg().owner && !!cfg().repo;
 
   function setStatus(text, warn = false) {
@@ -187,8 +188,11 @@
       return { sha: j.sha, json: JSON.parse(dec.decode(unb64(j.content.replace(/\n/g, "")))) };
     } catch (e) { if (e.status === 404) return null; throw e; }
   }
-  const putFile = (tok, path, obj, sha, message) => gh(tok, "PUT", path, {
-    message, content: b64(enc.encode(JSON.stringify(obj))), branch: cfg().branch, sha: sha || undefined });
+  const putFile = async (tok, path, obj, sha, message) => {
+    const body = { message, content: b64(enc.encode(JSON.stringify(obj))), sha: sha || undefined };
+    try { return await gh(tok, "PUT", path, { ...body, branch: cfg().branch }); }
+    catch (e) { if (e.status !== 404 || sha) throw e; return gh(tok, "PUT", path, body); }   // a brand-new repo has no branch yet: the first file creates it
+  };
   async function pullRemote(tok) {
     const f = await getFile(tok, cfg().path);
     remoteSha = f ? f.sha : null;
