@@ -17,6 +17,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f5c34b'/%3E%3Cpath d='M9 12v8M23 12v8M6 14v4M26 14v4M9 16h14' stroke='%231d1603' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/gym/assets/gate.css">
 <link rel="stylesheet" href="/gym/assets/tracker.css">
+<script src="/gym/assets/qrcode.js" defer></script>
 <script src="/gym/assets/bodymap.js" defer></script>
 <script src="/gym/assets/form.js" defer></script>
 <script src="/gym/assets/tracker.js" defer></script>
@@ -52,17 +53,29 @@
   </div>
   <p id="g-status" class="g-status" role="status"></p>
 
+  <section id="g-connect" hidden>
+    <h3>Connect a phone</h3>
+    <p class="g-hint">This device is synced. To connect a phone or another laptop, open this link on it and type this page's password once. No token needed.</p>
+    <button id="g-connect-btn" type="button">Connect a phone</button>
+    <div id="g-connect-box" hidden>
+      <div id="g-qr" class="g-qr"></div>
+      <p class="g-hint">Scan it with the phone's camera, or send the link. The link only works with this page's password, so send the password another way.</p>
+      <div class="g-row"><button id="g-copy" type="button">Copy link</button><button id="g-share" type="button" class="g-quiet">Share</button></div>
+      <p id="g-copied" class="g-hint" role="status"></p>
+    </div>
+  </section>
+
   <section id="g-recover" hidden>
-    <h3>Bring across the old tracker's log</h3>
-    <p class="g-hint">This device still holds a log from the old tracker, sealed with its password. Enter that password once to merge it in.</p>
-    <label for="g-old-pw">Old tracker's password</label>
+    <h3>Bring across an older log</h3>
+    <p class="g-hint">This device still holds a log sealed with an earlier password. Enter that password once to merge it in.</p>
+    <label for="g-old-pw">Earlier password</label>
     <input id="g-old-pw" type="password" autocomplete="off">
     <button id="g-recover-btn" type="button">Bring it across</button>
   </section>
 
   <section>
     <h3>Sync, and see Utshav's training</h3>
-    <p class="g-hint">Your log saves on this device straight away. To use it on more devices and to see whether Utshav trained, add a fine-grained GitHub token (Contents: read and write) for the private repository you both use. Your log is stored there encrypted. Next to it goes a small summary that Utshav can read: the days you trained and the session's name, never weights or body data. The token is encrypted with your password and stays in this browser.</p>
+    <p class="g-hint">Your log saves on this device straight away. To use it on more devices and to see whether Utshav trained, add a fine-grained GitHub token (Contents: read and write) for the private repository you both use. Your log is stored there encrypted. Next to it goes a small summary that Utshav can read: the days you trained and the session's name, never weights or body data. The token is encrypted with your password. It leaves this browser only inside a "Connect a phone" link, still encrypted.</p>
     <label for="g-tok">Token</label>
     <input id="g-tok" type="password" autocomplete="off" placeholder="github_pat_…">
     <label for="g-repo">Private repository (owner/name)</label>

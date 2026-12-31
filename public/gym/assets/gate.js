@@ -23,7 +23,7 @@
   const SALT = D.gymSalt;
   // The first page used plain "gym." keys; keep them so existing devices keep their settings.
   const P = ME.user === "utshav" ? "gym." : `gym.${ME.user}.`;
-  const LS = { log: P + "log", old: P + "log.old", tok: P + "tok", cfg: P + "cfg", fails: P + "fails", keep: P + "keep", partner: P + "partner" };
+  const LS = { log: P + "log", old: P + "log.old", tok: P + "tok", cfg: P + "cfg", fails: P + "fails", keep: P + "keep", partner: P + "partner", link: P + "link" };
   const IDB = ME.user === "utshav" ? "gym" : `gym-${ME.user}`;
   const [DEF_OWNER = "", DEF_REPO = ""] = (D.gymRepo || "").split("/");   // filled in for you; can be changed in settings
   const DEFAULT_CFG = { owner: DEF_OWNER, repo: DEF_REPO, branch: "main", path: D.gymLogPath || "gym-log.enc.json" };
@@ -62,8 +62,8 @@
   }
   // Opens a sealed log with the current key, or with a typed password if it was sealed under another salt.
   async function openEnv(env, password = S && S.pw) {
+    try { if (env.salt === SALT && (env.iter || ITER) === ITER) return await open(S.key, env); } catch {}
     try {
-      if (env.salt === SALT && (env.iter || ITER) === ITER) return await open(S.key, env);
       if (password) return await open(await deriveKey(password, unb64(env.salt), env.iter || ITER), env);
     } catch {}
     return null;
@@ -274,14 +274,43 @@
     return open(key, await r.json());          // throws on the wrong key
   }
 
+  // ---------- connecting another device ----------
+  // The link carries this device's sync token, still encrypted with the page's password, after the "#",
+  // which browsers never send to a server. Opened elsewhere, it does nothing until that password is typed.
+  const b64u = (s) => s.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), unb64u = (s) => s.replace(/-/g, "+").replace(/_/g, "/");
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  function setupHash() {
+    const t = ls.json(LS.tok, null), c = cfg(); if (!t || !syncOn()) return "";
+    return `#setup=${b64u(t.iv)}.${b64u(t.ct)}.${b64u(btoa(`${c.owner}/${c.repo}@${c.branch}`))}`;
+  }
+  const readSetup = () => {
+    const m = location.hash.match(/^#setup=([\w-]+)\.([\w-]+)\.([\w-]+)$/); if (!m) return null;
+    try { const [, o, rp, b] = atob(unb64u(m[3])).match(/^([\w.-]+)\/([\w.-]+)@(.+)$/); return { tok: { iv: unb64u(m[1]), ct: unb64u(m[2]) }, cfg: { owner: o, repo: rp, branch: b } }; } catch { return null; }
+  };
+  const pad4 = (x) => x + "=".repeat((4 - (x.length % 4)) % 4);
+  async function setupOpens(key, su) {
+    try { await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(pad4(su.tok.iv)) }, key, unb64(pad4(su.tok.ct))); return true; } catch { return false; }
+  }
+  function applySetup(su) {   // once per link, so an old link never replaces a newer token
+    if (ls.get(LS.link) === location.hash && ls.get(LS.tok)) return;
+    ls.set(LS.tok, JSON.stringify({ iv: pad4(su.tok.iv), ct: pad4(su.tok.ct) })); ls.set(LS.cfg, JSON.stringify({ ...DEFAULT_CFG, ...su.cfg })); ls.set(LS.link, location.hash);
+  }
+  // iPhone gives a home-screen app its own empty storage. Keeping the encrypted setup in the address (and
+  // leaving out the manifest, which would replace that address) lets the app connect with just the password.
+  if (IOS) { const m = document.querySelector("link[rel=manifest]"); if (m) m.remove(); }
+  const keepSetupInAddress = () => { if (IOS && syncOn()) { const h = setupHash(); if (h && h !== location.hash) history.replaceState(history.state, "", location.pathname + h); if (h) ls.set(LS.link, h); } };
+  window.addEventListener("hashchange", () => { if (readSetup() && ls.get(LS.link) !== location.hash) location.reload(); });
+
   // ---------- unlock ----------
   const isNewDevice = () => { const env = ls.json(LS.log, null); return !env || env.salt !== SALT; };
   function showSetup() {
-    const fresh = isNewDevice() && !D.gymPlan;
+    const su = readSetup(), linked = su && (isNewDevice() || ls.get(LS.link) !== location.hash);
+    const fresh = isNewDevice() && !D.gymPlan && !su;
+    if (linked) $("#g-keep").checked = true;
     $("#g-pw2-wrap").hidden = !fresh;
     $("#g-pw2").required = fresh;
-    $("#g-unlock").textContent = fresh || isNewDevice() ? "Set up this device" : "Unlock";
-    $("#g-lead").textContent = fresh
+    $("#g-unlock").textContent = linked ? "Connect this device" : fresh || isNewDevice() ? "Set up this device" : "Unlock";
+    $("#g-lead").textContent = linked ? "Almost there. Type your password once and this device is connected." : fresh
       ? "First time on this device. Choose your password, or type the one you use on your other devices."
       : "Private. Your log is encrypted until you unlock it.";
   }
@@ -292,30 +321,36 @@
     const env = ls.json(LS.log, null);
     if (env && env.salt !== SALT) { ls.set(LS.old, JSON.stringify(env)); ls.del(LS.log); }   // from the old tracker: keep it for recovery
     const key = await deriveKey(pw, unb64(SALT));
-    const mine = ls.json(LS.log, null);
+    let mine = ls.json(LS.log, null);
+    const su = readSetup(), suOk = !!su && await setupOpens(key, su), wrong = () => {
+      fails.n += 1; if (fails.n >= 3) fails.until = Date.now() + Math.min(300000, 2 ** (fails.n - 3) * 15000);
+      ls.set(LS.fails, JSON.stringify(fails));
+      return new Error("Wrong password.");
+    };
     let plan = null;
     if (D.gymPlan) {
       try { plan = await openPlan(key); }
       catch (e) {
         if (/online/.test(e.message)) throw e;
-        fails.n += 1; if (fails.n >= 3) fails.until = Date.now() + Math.min(300000, 2 ** (fails.n - 3) * 15000);
-        ls.set(LS.fails, JSON.stringify(fails));
-        throw new Error("Wrong password.");
+        throw wrong();
       }
     }
     if (mine) {
       try { data = pick(await open(key, mine)); }
       catch {
-        fails.n += 1; if (fails.n >= 3) fails.until = Date.now() + Math.min(300000, 2 ** (fails.n - 3) * 15000);
-        ls.set(LS.fails, JSON.stringify(fails));
-        throw new Error("Wrong password.");
+        if (!suOk) throw wrong();
+        ls.set(LS.old, JSON.stringify(mine)); mine = null; data = pick(null);   // this device was started with another password: keep that log aside
       }
+    } else if (su) {
+      if (!suOk) throw wrong();
+      data = pick(null);
     } else {
       if (pw.length < 8) throw new Error("Use at least 8 characters.");
       if (!plan && pw !== pw2) throw new Error("The two passwords don't match.");
       data = pick(null);
     }
     ls.del(LS.fails);
+    if (suOk) applySetup(su);
     S = { key, pw };
     if (!mine) ls.set(LS.log, JSON.stringify(await seal(snapshot())));   // so this device can check the password next time
     if (keep) { await rememberKey({ key, salt: SALT, iter: ITER }); ls.set(LS.keep, "1"); }
@@ -334,13 +369,14 @@
       data = pick(await open(rec.key, env));
       window.GYM.plan = await openPlan(rec.key);
       S = { key: rec.key, pw: null };
+      const su = readSetup(); if (su && await setupOpens(rec.key, su)) applySetup(su);
       await start();
       return true;
     } catch { return false; }
   }
   async function start() {
     const stranded = !!ls.get(LS.old);
-    status = stranded ? { text: "This device also holds a log from the old tracker. Open Sync and settings to bring it across.", warn: true }
+    status = stranded ? { text: "This device also holds an older log with another password. Open settings to bring it across.", warn: true }
       : { text: syncOn() ? "Saved on this device" : "Saved on this device. Sync is off.", warn: false };
     $("#g-lock-screen").hidden = true; $("#g-pw").value = ""; $("#g-pw2").value = "";
     $("#g-bar").hidden = false; $("#g-app").hidden = false;
@@ -348,6 +384,7 @@
     window.GymTracker.mount($("#g-app"), window.GYM);
     setStatus(status.text, status.warn);
     $("#g-recover").hidden = !stranded;
+    keepSetupInAddress();
     pullAndMerge();
     clearInterval(partnerTimer);
     partnerTimer = setInterval(() => { if (document.visibilityState === "visible") pullPartner(); }, PARTNER_EVERY_MS);
@@ -378,8 +415,22 @@
     $("#g-repo").value = c.owner && c.repo ? `${c.owner}/${c.repo}` : "";
     $("#g-branch").value = c.branch;
     $("#g-tok").value = ""; $("#g-tok").placeholder = ls.get(LS.tok) ? "Saved (enter a new one to replace)" : "github_pat_…";
-    dlg.showModal();
+    showConnect(); dlg.showModal();
   });
+  // ----- "Connect a phone": a QR code and a link -----
+  const link = () => location.origin + location.pathname + setupHash();
+  function showConnect() { const on = syncOn() && !!setupHash(); $("#g-connect").hidden = !on; $("#g-connect-box").hidden = true; $("#g-connect-btn").hidden = false; }
+  $("#g-connect-btn").addEventListener("click", () => {
+    const q = window.qrcode(0, "L"); q.addData(link()); q.make(); const n = q.getModuleCount(); let d = "";
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
+    $("#g-qr").innerHTML = `<svg viewBox="-4 -4 ${n + 8} ${n + 8}" role="img" aria-label="QR code to connect a phone" shape-rendering="crispEdges"><path fill="#fff" d="M-4-4h${n + 8}v${n + 8}h-${n + 8}z"/><path fill="#000" d="${d}"/></svg>`;
+    $("#g-connect-btn").hidden = true; $("#g-connect-box").hidden = false; $("#g-share").hidden = !navigator.share; $("#g-copied").textContent = "";
+  });
+  $("#g-copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(link()); $("#g-copied").textContent = "Link copied. Send it, then tell them the password separately."; }
+    catch { $("#g-copied").textContent = "Couldn't copy here. Use the QR code instead."; }
+  });
+  $("#g-share").addEventListener("click", () => navigator.share({ title: document.title, text: "Open this and type your gym password once:", url: link() }).catch(() => {}));
   $("#g-close").addEventListener("click", () => dlg.close());
   $("#g-lock-btn").addEventListener("click", async () => {
     if (dirty) await persist();
@@ -394,9 +445,10 @@
     if (tok) await saveToken(tok);
     if (!ls.get(LS.tok)) return note("Add a token to turn sync on.", true);
     remoteSha = null; $("#g-tok").value = "";
+    keepSetupInAddress(); showConnect();
     await pullAndMerge();
   });
-  $("#g-clear-tok").addEventListener("click", () => { ls.del(LS.tok); clearTimeout(pushTimer); note("Token removed. Saved on this device."); });
+  $("#g-clear-tok").addEventListener("click", () => { ls.del(LS.tok); clearTimeout(pushTimer); if (readSetup()) history.replaceState(history.state, "", location.pathname); showConnect(); note("Token removed. Saved on this device."); });
   $("#g-export").addEventListener("click", async () => {
     const blob = new Blob([JSON.stringify(await seal(snapshot()))], { type: "application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
@@ -424,7 +476,7 @@
   });
   $("#g-forget").addEventListener("click", async () => {
     if (!confirm("Remove the saved log, token and unlock from this browser?")) return;
-    Object.values(LS).forEach(ls.del); await forgetKey(); location.reload();
+    Object.values(LS).forEach(ls.del); await forgetKey(); history.replaceState(null, "", location.pathname); location.reload();
   });
 
   // Save and sync before the tab goes away, so a closed phone never loses the last set.

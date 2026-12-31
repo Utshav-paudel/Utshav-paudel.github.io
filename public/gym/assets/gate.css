@@ -39,3 +39,6 @@ body{background:var(--g-bg);color:var(--g-ink);font:16px/1.5 "IBM Plex Sans",sys
 .g-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 .g-dlg button.g-quiet,.g-dlg #g-close{background:transparent;border:1.5px solid var(--g-line);color:var(--g-ink);font-weight:600}
 .g-dlg #g-close{height:40px}
+.g-qr{max-width:280px;margin:4px auto 10px;border-radius:14px;overflow:hidden;background:#fff}
+.g-qr svg{display:block;width:100%}
+#g-connect-box{display:grid;gap:8px}
